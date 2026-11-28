@@ -37,12 +37,16 @@
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">
-        <div class="choices">
-          <label>Filtro<select id="filter"><option value="film">Descartável</option><option value="digital">CCD 2000</option><option value="golden">Fim de Tarde</option><option value="mono">P&amp;B Granulado</option><option value="plain">Sem filtro</option></select></label>
-          <label>Moldura<select id="frame"><option value="ivory">Marfim</option><option value="white">Branca</option></select></label>
-          <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
-        </div>
+        <fieldset class="selector">
+          <legend>Câmera</legend>
+          <div class="option-rail" id="camera-options"></div>
+        </fieldset>
+        <fieldset class="selector">
+          <legend>Moldura</legend>
+          <div class="option-rail frame-rail" id="frame-options"></div>
+        </fieldset>
         <div class="exports">
+          <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
           <button id="save" class="primary" disabled>Salvar foto</button>
           <button id="share" class="secondary" disabled>Compartilhar</button>
         </div>

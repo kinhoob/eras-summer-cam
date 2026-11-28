@@ -1,21 +1,44 @@
 const profiles = {
   film: {
     curve: [13, 45, 110, 191, 245], saturation: .91, grain: 22, size: 1.45, vignette: .14,
-    shadows: [-5, 2, 4], highlights: [10, 4, -9],
+    shadows: [-5, 2, 4], highlights: [10, 4, -9], glow: 4, leak: 8,
   },
   digital: {
     curve: [0, 36, 131, 225, 255], saturation: 1.16, grain: 10, size: .85, vignette: .085,
-    shadows: [-7, 2, 11], highlights: [7, 2, -3],
+    shadows: [-7, 2, 11], highlights: [7, 2, -3], glow: 6,
   },
   golden: {
     curve: [19, 58, 131, 202, 250], saturation: .88, grain: 17, size: 1.2, vignette: .09,
-    shadows: [-3, 3, 4], highlights: [12, 5, -13],
+    shadows: [-3, 3, 4], highlights: [12, 5, -13], glow: 8,
   },
   mono: {
     curve: [5, 29, 120, 215, 251], saturation: 0, grain: 25, size: 1.65, vignette: .16,
     shadows: [0, 0, 0], highlights: [0, 0, 0],
   },
+  reflex: {
+    curve: [6, 43, 129, 209, 249], saturation: .92, grain: 12, size: 1, vignette: .065,
+    shadows: [-4, 3, 6], highlights: [7, 3, -8], glow: 3,
+  },
+  cine: {
+    curve: [12, 34, 118, 198, 242], saturation: .76, grain: 22, size: 1.4, vignette: .16,
+    shadows: [-14, 5, 10], highlights: [11, 1, -13], glow: 7,
+  },
+  toy: {
+    curve: [5, 30, 123, 219, 249], saturation: 1.08, grain: 21, size: 1.6, vignette: .31,
+    shadows: [7, -4, 14], highlights: [13, 2, -12], glow: 7, leak: 21,
+  },
 };
+
+export const cameras = [
+  ['film', 'Descartável', 'Filme quente', 'disposable'],
+  ['digital', 'Compacta CCD', 'Contraste e flash', 'compact'],
+  ['reflex', 'Reflex 35 mm', 'Tons naturais', 'reflex'],
+  ['golden', 'Instantânea', 'Pastel dourado', 'instant'],
+  ['cine', 'Super 8', 'Sombras azuladas', 'cine'],
+  ['toy', 'Câmera toy', 'Vinheta e luz', 'toy'],
+  ['mono', 'Telêmetro P&B', 'Prata e grão', 'rangefinder'],
+  ['plain', 'Original', 'Sem tratamento', 'original'],
+];
 
 function toneTable(profile) {
   const curve = profile.curve;
@@ -56,10 +79,13 @@ export function applyTreatment(context, name, left, top, width, height) {
   const saturation = profile.saturation;
   const [sr, sg, sb] = profile.shadows;
   const [hr, hg, hb] = profile.highlights;
+  const glow = profile.glow ?? 0;
+  const leak = profile.leak ?? 0;
 
   for (let y = 0, i = 0; y < height; y++) {
     const grainY = Math.round(y * grainScale);
     const falloffY = ((y + .5) / height - .5) ** 2;
+    const leakY = 1 - .75 * (y / height);
     for (let x = 0; x < width; x++, i += 4) {
       const red = data[i];
       const green = data[i + 1];
@@ -70,9 +96,11 @@ export function applyTreatment(context, name, left, top, width, height) {
       const highlight = light ** 2;
       const vignette = 1 - profile.vignette * ((falloffX[x] + falloffY) * 2);
       const grain = grainSample(grainX[x], grainY) * profile.grain * (.42 + .58 * (1 - light));
-      const luminance = tone[input] * vignette + grain;
-      data[i] = luminance + (red - input) * saturation + sr * shadow + hr * highlight;
-      data[i + 1] = luminance + (green - input) * saturation + sg * shadow + hg * highlight;
+      const glowAmount = glow * highlight * light;
+      const edgeLight = leak * (1 - x / width) ** 8 * leakY;
+      const luminance = tone[input] * vignette + grain + glowAmount * .5;
+      data[i] = luminance + (red - input) * saturation + sr * shadow + hr * highlight + edgeLight + glowAmount;
+      data[i + 1] = luminance + (green - input) * saturation + sg * shadow + hg * highlight + edgeLight * .42;
       data[i + 2] = luminance + (blue - input) * saturation + sb * shadow + hb * highlight;
     }
   }

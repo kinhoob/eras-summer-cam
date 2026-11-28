@@ -1,15 +1,18 @@
 import './styles.css';
 import { compose, encodePhoto } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
+import { createSelectors } from './selectors.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
 );
 const { gallery, file, status, mode, screen, photo, viewfinder,
-  shutter, cancel, filter, frame, compare, save, share } = elements;
+  shutter, cancel, compare, save, share } = elements;
 const editor = elements['edit-controls'];
 const capture = elements['capture-controls'];
 const shutterLabel = elements['shutter-label'];
+const cameraRail = elements['camera-options'];
+const selectors = createSelectors(cameraRail, elements['frame-options']);
 
 playCameraIntro();
 
@@ -22,16 +25,24 @@ let photoRequest = 0;
 let exportRequest = 0;
 let exportTimer;
 let result;
+let previewMotion;
 
 function report(message = '') {
   status.textContent = message;
 }
 
-function render() {
+function render(animate = false) {
   if (!image) return;
   compose(photo, image, {
-    filter: filter.value, frame: frame.value, original: showingOriginal, maxEdge: 900,
+    filter: selectors.filter, frame: selectors.frame, original: showingOriginal, maxEdge: 900,
   });
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    previewMotion?.cancel();
+    previewMotion = photo.animate([
+      { opacity: .58, transform: 'scale(.977)' },
+      { opacity: 1, transform: 'scale(1)' },
+    ], { duration: 230, easing: 'cubic-bezier(.2,.75,.3,1)' });
+  }
   compare.textContent = showingOriginal ? 'Ver edição' : 'Ver original';
   compare.setAttribute('aria-pressed', String(showingOriginal));
   mode.textContent = showingOriginal ? 'Original' : label;
@@ -46,7 +57,7 @@ function queueExport() {
     const canvas = document.createElement('canvas');
     try {
       compose(canvas, image, {
-        filter: filter.value, frame: frame.value, original: false, maxEdge: 4000,
+        filter: selectors.filter, frame: selectors.frame, original: false, maxEdge: 4000,
       });
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
@@ -80,7 +91,8 @@ function setImage(bitmap, newLabel) {
   label = newLabel;
   showingOriginal = false;
   compare.disabled = false;
-  render();
+  render(newLabel !== 'Foto de demonstração');
+  selectors.refresh(image, true);
   queueExport();
 }
 
@@ -187,13 +199,13 @@ file.addEventListener('change', () => {
   loadPhoto(selected, 'Foto da galeria');
 });
 
-for (const control of [filter, frame]) {
-  control.addEventListener('change', () => {
-    showingOriginal = false;
-    render();
-    if (image) queueExport();
-  });
-}
+editor.addEventListener('change', event => {
+  showingOriginal = false;
+  render(true);
+  if (!image) return;
+  if (cameraRail.contains(event.target)) selectors.refresh(image, false);
+  queueExport();
+});
 
 compare.addEventListener('click', () => {
   showingOriginal = !showingOriginal;
