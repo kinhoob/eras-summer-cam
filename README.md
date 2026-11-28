@@ -19,6 +19,6 @@ Use a foto de demonstração, abra a câmera ou escolha uma imagem da galeria. T
 
 Os sete tratamentos são apresentados como tipos de câmera, com uma opção Original. Os seletores mostram miniaturas da foto atual para cada câmera e moldura. A prévia e o JPEG usam a mesma curva tonal, gradação de cor e textura de grão por perfil. A carcaça da câmera tem um disparador que abre a câmera e captura a foto.
 
-As seis molduras incluem formatos de foto instantânea, negativo e cartão-postal. Substituir a assinatura em `src/composition.js` quando a logo e o nome oficial estiverem disponíveis. A seção da coleção aguarda o conteúdo e a URL fornecidos pela marca.
+As seis molduras incluem formatos de foto instantânea, negativo e cartão-postal. A logo oficial acompanha a assinatura da coleção em todas as exportações. A seção da coleção aguarda o conteúdo e a URL fornecidos pela marca.
 
 A foto de demonstração foi criada com ImageGen a partir de uma descrição de praia com guarda-sol listrado laranja e marfim, mar azul e luz de fim de tarde, em estética de câmera descartável de 2004.

@@ -1,5 +1,5 @@
 import './styles.css';
-import { compose, encodePhoto } from './composition.js';
+import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 
@@ -27,6 +27,12 @@ let exportRequest = 0;
 let exportTimer;
 let result;
 let previewMotion;
+
+const signatureReady = loadSignature().catch(() => {}).then(() => {
+  if (!image || !viewfinder.hidden) return;
+  render();
+  selectors.refresh(image, true, aspectOptions.querySelector(':checked').value);
+});
 
 function report(message = '') {
   status.textContent = message;
@@ -59,6 +65,8 @@ function queueExport() {
   exportTimer = setTimeout(async () => {
     const canvas = document.createElement('canvas');
     try {
+      await signatureReady;
+      if (request !== exportRequest) return;
       compose(canvas, image, {
         filter: selectors.filter, frame: selectors.frame,
         aspect: aspectOptions.querySelector(':checked').value, original: false, maxEdge: 4000,
