@@ -50,14 +50,14 @@ export function createSelectors(cameraRail, frameRail) {
   return {
     get filter() { return cameraChoices.find(({ input }) => input.checked).input.value; },
     get frame() { return frameChoices.find(({ input }) => input.checked).input.value; },
-    refresh(image, newPhoto) {
+    refresh(image, newPhoto, aspect) {
       if (newPhoto) {
         for (const { input, thumbnail } of cameraChoices) {
           compose(thumbnail, image, { filter: input.value, frame: 'ivory', maxEdge: 112 });
         }
       }
       for (const { input, thumbnail } of frameChoices) {
-        compose(thumbnail, image, { filter: this.filter, frame: input.value, maxEdge: 90 });
+        compose(thumbnail, image, { filter: this.filter, frame: input.value, aspect, maxEdge: 90 });
       }
     },
   };

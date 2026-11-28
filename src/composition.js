@@ -13,23 +13,37 @@ export const frames = [
   { id: 'black', name: 'Borda preta', paper: '#151619', ink: '#eae6da', border: .028, footer: .15 },
 ];
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));
+const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
-export function compose(canvas, image, { filter, frame, original, maxEdge }) {
-  const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
+export function compose(canvas, image, { filter, frame, aspect, original, maxEdge }) {
+  const sourceEdge = Math.max(image.width, image.height);
+  const limit = Math.min(maxEdge, sourceEdge);
+  const ratio = proportions[aspect];
+  const multiple = ratio ? Math.max(1, Math.floor(limit / 16)) : 0;
+  const outerWidth = ratio ? ratio[0] * multiple : Math.max(1, Math.round(image.width * limit / sourceEdge));
+  const outerHeight = ratio ? ratio[1] * multiple : Math.max(1, Math.round(image.height * limit / sourceEdge));
   // Base the border on the shorter edge, with a floor for wide panoramas.
-  const unit = Math.max(Math.min(width, height), Math.max(width, height) * .24);
+  const unit = Math.max(Math.min(outerWidth, outerHeight), Math.max(outerWidth, outerHeight) * .24);
   const design = framesById[frame] ?? frames[0];
   const border = original ? 0 : Math.max(1, Math.round(unit * design.border));
   const footer = original ? 0 : Math.max(1, Math.round(unit * design.footer));
+  const width = ratio ? outerWidth - 2 * border : outerWidth;
+  const height = ratio ? outerHeight - border - footer : outerHeight;
   canvas.width = width + 2 * border;
   canvas.height = height + border + footer;
 
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   context.fillStyle = original ? '#fff' : design.paper;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, border, border, width, height);
+  if (ratio) {
+    const fit = Math.max(width / image.width, height / image.height);
+    const cropWidth = Math.min(image.width, width / fit);
+    const cropHeight = Math.min(image.height, height / fit);
+    context.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) / 2,
+      cropWidth, cropHeight, border, border, width, height);
+  } else {
+    context.drawImage(image, border, border, width, height);
+  }
 
   if (!original) {
     applyTreatment(context, filter, border, border, width, height);

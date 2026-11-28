@@ -55,6 +55,16 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 .exports, .capture { display: flex; flex-wrap: wrap; gap: 7px; }
 .selector { min-width: 0; border: 0; margin: 0 0 7px; padding: 0; }
 .selector legend { padding: 0; color: #e9d4a9; font: 600 .875rem/1.4 Arial, sans-serif; }
+.aspect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 3px 7px; }
+.aspect-options label { position: relative; min-width: 0; cursor: pointer; }
+.aspect-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.aspect-options label > span { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 2px 5px; min-height: 44px; padding: 3px; border: 1px solid #535448; border-radius: 8px; background: #191a16; font-size: .825rem; font-weight: 700; }
+.aspect-options small { color: var(--muted); font-size: .72rem; }
+.aspect-options input:checked + span { border-color: var(--accent); color: var(--accent); background: #302719; }
+.aspect-options input:focus-visible + span { outline: 2px solid #fff1cf; outline-offset: 1px; }
+.aspect-icon { display: inline-block; border: 1px solid currentColor; border-radius: 2px; }
+.aspect-icon.portrait { width: 8px; height: 14px; }
+.aspect-icon.landscape { width: 14px; height: 8px; }
 .option-rail { display: flex; gap: 7px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #736448 #1a1b17; padding: 4px 3px 7px; }
 .option-tile { position: relative; flex: 0 0 113px; min-width: 0; display: grid; align-content: start; gap: 4px; padding: 5px; border-radius: 8px; border: 1px solid #535448; background: #191a16; scroll-snap-align: start; cursor: pointer; transition: border-color .18s, background-color .18s; }
 .option-tile:hover { border-color: #9c8051; }

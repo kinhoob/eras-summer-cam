@@ -12,6 +12,7 @@ const editor = elements['edit-controls'];
 const capture = elements['capture-controls'];
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
+const aspectOptions = elements['aspect-options'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
 
 playCameraIntro();
@@ -34,7 +35,9 @@ function report(message = '') {
 function render(animate = false) {
   if (!image) return;
   compose(photo, image, {
-    filter: selectors.filter, frame: selectors.frame, original: showingOriginal, maxEdge: 900,
+    filter: selectors.filter, frame: selectors.frame,
+    aspect: showingOriginal ? undefined : aspectOptions.querySelector(':checked').value,
+    original: showingOriginal, maxEdge: 900,
   });
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     previewMotion?.cancel();
@@ -57,7 +60,8 @@ function queueExport() {
     const canvas = document.createElement('canvas');
     try {
       compose(canvas, image, {
-        filter: selectors.filter, frame: selectors.frame, original: false, maxEdge: 4000,
+        filter: selectors.filter, frame: selectors.frame,
+        aspect: aspectOptions.querySelector(':checked').value, original: false, maxEdge: 4000,
       });
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
@@ -92,7 +96,7 @@ function setImage(bitmap, newLabel) {
   showingOriginal = false;
   compare.disabled = false;
   render(newLabel !== 'Foto de demonstração');
-  selectors.refresh(image, true);
+  selectors.refresh(image, true, aspectOptions.querySelector(':checked').value);
   queueExport();
 }
 
@@ -203,7 +207,9 @@ editor.addEventListener('change', event => {
   showingOriginal = false;
   render(true);
   if (!image) return;
-  if (cameraRail.contains(event.target)) selectors.refresh(image, false);
+  if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)) {
+    selectors.refresh(image, false, aspectOptions.querySelector(':checked').value);
+  }
   queueExport();
 });
 
