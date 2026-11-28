@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111210">
+<title>ERAS Summer Cam</title>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="#" aria-label="ERAS Label, início">ERAS<span> LABEL</span></a>
+</header>
+<main>
+  <section class="studio" aria-labelledby="titulo">
+    <div class="device">
+      <div class="device-head"><h1 id="titulo">ERAS<span> SUMMER CAM</span></h1><i class="camera-vent" aria-hidden="true"></i></div>
+      <div class="camera-back">
+        <div class="lcd" id="screen">
+          <div class="lcd-header"><span class="camera-lamp" aria-hidden="true"></span><span id="mode">Foto de demonstração</span></div>
+          <div class="screen">
+            <canvas id="photo" role="img" aria-label="Prévia da fotografia"></canvas>
+            <video id="viewfinder" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
+            <i class="focus-mark" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+      <div class="source-actions">
+        <button id="gallery" class="secondary gallery" aria-label="Escolher da galeria">Galeria</button>
+        <div class="shutter-control">
+          <button id="shutter" class="shutter" aria-labelledby="shutter-label"></button>
+          <span id="shutter-label">Abrir câmera</span>
+        </div>
+        <input id="file" type="file" accept="image/*" hidden>
+      </div>
+      <div id="capture-controls" class="controls capture" hidden>
+        <button id="cancel" class="secondary">Fechar câmera</button>
+      </div>
+      <div id="edit-controls" class="controls">
+        <div class="choices">
+          <label>Filtro<select id="filter"><option value="film">Descartável</option><option value="digital">CCD 2000</option><option value="golden">Fim de Tarde</option><option value="mono">P&amp;B Granulado</option><option value="plain">Sem filtro</option></select></label>
+          <label>Moldura<select id="frame"><option value="ivory">Marfim</option><option value="white">Branca</option></select></label>
+          <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
+        </div>
+        <div class="exports">
+          <button id="save" class="primary" disabled>Salvar foto</button>
+          <button id="share" class="secondary" disabled>Compartilhar</button>
+        </div>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </div>
+  </section>
+  <section class="collection" id="colecao" aria-labelledby="collection-title">
+    <p class="eyebrow">ERAS LABEL</p>
+    <h2 id="collection-title">A coleção de verão</h2>
+    <p>Uma câmera para levar o verão da ERAS para os seus próprios registros.</p>
+  </section>
+</main>
+</body>
+</html>
