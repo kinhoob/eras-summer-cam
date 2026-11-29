@@ -19,8 +19,8 @@ export const frames = [
   { id: 'white', name: 'Branca', paper: '#fff', ink: '#313540', border: .05, footer: .18 },
   { id: 'contact', name: 'Negativo 35 mm', paper: '#23201f', ink: '#ffc17d', border: .10, footer: .19, detail: 'perforations', dark: true },
   { id: 'postal', name: 'Cartão-postal', paper: '#eadab9', ink: '#544529', border: .075, footer: .22, detail: 'keyline' },
-  { id: 'blue', name: 'Azul-piscina', paper: '#c7e7ed', ink: '#21475a', border: .07, footer: .20, detail: 'keyline' },
-  { id: 'black', name: 'Borda preta', paper: '#151619', ink: '#eae6da', border: .028, footer: .15, dark: true },
+  { id: 'awning', name: 'Listras de praia', paper: '#f7e9ca', ink: '#174854', border: .095, footer: .23, detail: 'awning' },
+  { id: 'terracotta', name: 'Terracota', paper: '#924a39', ink: '#fff1d8', border: .065, footer: .21, detail: 'terracotta', dark: true },
 ];
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));
 const proportions = { portrait: [9, 16], landscape: [16, 9] };
@@ -84,6 +84,27 @@ export function compose(canvas, image, {
       context.lineWidth = Math.max(.5, unit * .0017);
       const inset = border * .49;
       context.strokeRect(inset, inset, canvas.width - inset * 2, canvas.height - inset * 2);
+    } else if (design.detail === 'awning') {
+      const band = border * .62;
+      const step = Math.max(1, border * .72);
+      const footerTop = height + border;
+      const signatureHalfWidth = Math.min(width * .42, Math.max(unit * .22, 8));
+      const left = canvas.width / 2 - signatureHalfWidth;
+      const right = canvas.width / 2 + signatureHalfWidth;
+      context.fillStyle = '#287581';
+      for (let x = 0; x < canvas.width; x += step * 2) {
+        context.fillRect(x, 0, Math.min(step, canvas.width - x), band);
+        context.fillRect(x, footerTop, Math.min(step, canvas.width - x), footer);
+      }
+      context.fillStyle = design.paper;
+      context.fillRect(left, footerTop, right - left, footer);
+    } else if (design.detail === 'terracotta') {
+      context.strokeStyle = '#e8ae86';
+      context.lineWidth = Math.max(.35, unit * .0017);
+      for (const fraction of [.25, .66]) {
+        const inset = border * fraction;
+        context.strokeRect(inset, inset, canvas.width - 2 * inset, canvas.height - 2 * inset);
+      }
     }
     const center = canvas.width / 2;
     const baseline = height + border + footer / 2;
