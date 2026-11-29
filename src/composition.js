@@ -25,13 +25,18 @@ export const frames = [
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));
 const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
-export function compose(canvas, image, { filter, frame, aspect, original, maxEdge }) {
-  const sourceEdge = Math.max(image.width, image.height);
+export function compose(canvas, image, {
+  filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
+}) {
+  const sideways = turns % 2 !== 0;
+  const imageWidth = sideways ? image.height : image.width;
+  const imageHeight = sideways ? image.width : image.height;
+  const sourceEdge = Math.max(imageWidth, imageHeight);
   const limit = Math.min(maxEdge, sourceEdge);
   const ratio = proportions[aspect];
   const multiple = ratio ? Math.max(1, Math.floor(limit / 16)) : 0;
-  const outerWidth = ratio ? ratio[0] * multiple : Math.max(1, Math.round(image.width * limit / sourceEdge));
-  const outerHeight = ratio ? ratio[1] * multiple : Math.max(1, Math.round(image.height * limit / sourceEdge));
+  const outerWidth = ratio ? ratio[0] * multiple : Math.max(1, Math.round(imageWidth * limit / sourceEdge));
+  const outerHeight = ratio ? ratio[1] * multiple : Math.max(1, Math.round(imageHeight * limit / sourceEdge));
   // Base the border on the shorter edge, with a floor for wide panoramas.
   const unit = Math.max(Math.min(outerWidth, outerHeight), Math.max(outerWidth, outerHeight) * .24);
   const design = framesById[frame] ?? frames[0];
@@ -45,15 +50,22 @@ export function compose(canvas, image, { filter, frame, aspect, original, maxEdg
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   context.fillStyle = original ? '#fff' : design.paper;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  if (ratio) {
-    const fit = Math.max(width / image.width, height / image.height);
-    const cropWidth = Math.min(image.width, width / fit);
-    const cropHeight = Math.min(image.height, height / fit);
-    context.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) / 2,
-      cropWidth, cropHeight, border, border, width, height);
-  } else {
-    context.drawImage(image, border, border, width, height);
-  }
+  const fit = Math.max(width / imageWidth, height / imageHeight);
+  const drawWidth = ratio ? imageWidth * fit : width;
+  const drawHeight = ratio ? imageHeight * fit : height;
+  const travelX = Math.max(0, drawWidth - width);
+  const travelY = Math.max(0, drawHeight - height);
+  context.save();
+  context.beginPath();
+  context.rect(border, border, width, height);
+  context.clip();
+  context.translate(border + drawWidth / 2 - travelX * panX, border + drawHeight / 2 - travelY * panY);
+  if (mirrored) context.scale(-1, 1);
+  context.rotate(turns * Math.PI / 2);
+  const bitmapWidth = sideways ? drawHeight : drawWidth;
+  const bitmapHeight = sideways ? drawWidth : drawHeight;
+  context.drawImage(image, -bitmapWidth / 2, -bitmapHeight / 2, bitmapWidth, bitmapHeight);
+  context.restore();
 
   if (!original) {
     applyTreatment(context, filter, border, border, width, height);
@@ -91,6 +103,7 @@ export function compose(canvas, image, { filter, frame, aspect, original, maxEdg
     context.font = `${size * .73}px Arial`;
     context.fillText(collection, center, baseline + size * .69, width);
   }
+  return { travelX, travelY };
 }
 
 export function encodePhoto(canvas) {

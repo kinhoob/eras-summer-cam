@@ -7,7 +7,7 @@ const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
 );
 const { gallery, file, status, mode, screen, photo, viewfinder,
-  shutter, cancel, compare, save, share } = elements;
+  shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
 const capture = elements['capture-controls'];
 const shutterLabel = elements['shutter-label'];
@@ -27,24 +27,48 @@ let exportRequest = 0;
 let exportTimer;
 let result;
 let previewMotion;
+let turns = 0;
+let mirrored = false;
+let panX = .5;
+let panY = .5;
+let travel;
+let drag;
+let dragFrame;
+const panHint = elements['pan-hint'];
 
 const signatureReady = loadSignature().catch(() => {}).then(() => {
   if (!image || !viewfinder.hidden) return;
   render();
-  selectors.refresh(image, true, aspectOptions.querySelector(':checked').value);
+  refreshSelectors(true);
 });
 
 function report(message = '') {
   status.textContent = message;
 }
 
+function photoLayout() {
+  return { turns, mirrored, panX, panY, aspect: aspectOptions.querySelector(':checked').value };
+}
+
+function refreshSelectors(newPhoto) {
+  selectors.refresh(image, newPhoto, photoLayout());
+}
+
 function render(animate = false) {
   if (!image) return;
-  compose(photo, image, {
+  const layout = photoLayout();
+  travel = compose(photo, image, {
     filter: selectors.filter, frame: selectors.frame,
-    aspect: showingOriginal ? undefined : aspectOptions.querySelector(':checked').value,
+    ...(showingOriginal ? {} : layout),
     original: showingOriginal, maxEdge: 900,
   });
+  const canPan = !showingOriginal && layout.aspect === 'landscape'
+    && Math.max(travel.travelX, travel.travelY) > .5;
+  photo.classList.toggle('can-pan', canPan);
+  photo.tabIndex = canPan ? 0 : -1;
+  panHint.hidden = !canPan;
+  if (canPan) photo.setAttribute('aria-describedby', panHint.id);
+  else photo.removeAttribute('aria-describedby');
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     previewMotion?.cancel();
     previewMotion = photo.animate([
@@ -57,11 +81,16 @@ function render(animate = false) {
   mode.textContent = showingOriginal ? 'Original' : label;
 }
 
-function queueExport() {
+function invalidateExport() {
   const request = ++exportRequest;
   clearTimeout(exportTimer);
   result = null;
   save.disabled = share.disabled = true;
+  return request;
+}
+
+function queueExport() {
+  const request = invalidateExport();
   exportTimer = setTimeout(async () => {
     const canvas = document.createElement('canvas');
     try {
@@ -69,7 +98,7 @@ function queueExport() {
       if (request !== exportRequest) return;
       compose(canvas, image, {
         filter: selectors.filter, frame: selectors.frame,
-        aspect: aspectOptions.querySelector(':checked').value, original: false, maxEdge: 4000,
+        ...photoLayout(), original: false, maxEdge: 4000,
       });
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
@@ -102,9 +131,14 @@ function setImage(bitmap, newLabel) {
   image = bitmap;
   label = newLabel;
   showingOriginal = false;
+  turns = 0;
+  mirrored = false;
+  panX = panY = .5;
+  mirror.setAttribute('aria-pressed', 'false');
+  rotate.disabled = mirror.disabled = false;
   compare.disabled = false;
   render(newLabel !== 'Foto de demonstração');
-  selectors.refresh(image, true, aspectOptions.querySelector(':checked').value);
+  refreshSelectors(true);
   queueExport();
 }
 
@@ -212,11 +246,12 @@ file.addEventListener('change', () => {
 });
 
 editor.addEventListener('change', event => {
+  if (aspectOptions.contains(event.target)) panX = panY = .5;
   showingOriginal = false;
   render(true);
   if (!image) return;
   if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)) {
-    selectors.refresh(image, false, aspectOptions.querySelector(':checked').value);
+    refreshSelectors(false);
   }
   queueExport();
 });
@@ -224,6 +259,82 @@ editor.addEventListener('change', event => {
 compare.addEventListener('click', () => {
   showingOriginal = !showingOriginal;
   render();
+});
+
+rotate.addEventListener('click', () => {
+  turns = (turns + 1) % 4;
+  panX = panY = .5;
+  showingOriginal = false;
+  render(true);
+  refreshSelectors(true);
+  queueExport();
+});
+
+mirror.addEventListener('click', () => {
+  mirrored = !mirrored;
+  panX = 1 - panX;
+  mirror.setAttribute('aria-pressed', String(mirrored));
+  showingOriginal = false;
+  render(true);
+  refreshSelectors(true);
+  queueExport();
+});
+
+const clampPan = value => Math.max(0, Math.min(1, value));
+
+photo.addEventListener('pointerdown', event => {
+  if (drag || event.button !== 0 || !photo.classList.contains('can-pan')) return;
+  previewMotion?.cancel();
+  const bounds = photo.getBoundingClientRect();
+  const scale = Math.min(bounds.width / photo.width, bounds.height / photo.height);
+  drag = {
+    id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY,
+    width: travel.travelX * scale, height: travel.travelY * scale, changed: false,
+  };
+  photo.setPointerCapture(event.pointerId);
+});
+
+photo.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId) return;
+  const x = drag.width > .5 ? clampPan(drag.panX - (event.clientX - drag.x) / drag.width) : panX;
+  const y = drag.height > .5 ? clampPan(drag.panY - (event.clientY - drag.y) / drag.height) : panY;
+  if (x === panX && y === panY) return;
+  if (!drag.changed) invalidateExport();
+  drag.changed = true;
+  panX = x;
+  panY = y;
+  if (dragFrame) return;
+  dragFrame = requestAnimationFrame(() => {
+    dragFrame = undefined;
+    render();
+  });
+});
+
+photo.addEventListener('lostpointercapture', event => {
+  if (drag?.id !== event.pointerId) return;
+  const changed = drag.changed;
+  drag = undefined;
+  if (!changed) return;
+  if (dragFrame) {
+    cancelAnimationFrame(dragFrame);
+    dragFrame = undefined;
+    render();
+  }
+  refreshSelectors(false);
+  queueExport();
+});
+
+photo.addEventListener('keydown', event => {
+  const direction = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+  if (!direction || !photo.classList.contains('can-pan')) return;
+  const [x, y] = direction;
+  if ((x && travel.travelX <= .5) || (y && travel.travelY <= .5)) return;
+  event.preventDefault();
+  if (x) panX = clampPan(panX + x * .06);
+  if (y) panY = clampPan(panY + y * .06);
+  render();
+  refreshSelectors(false);
+  queueExport();
 });
 
 function download(current) {

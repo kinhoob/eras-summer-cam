@@ -2,6 +2,13 @@ import { compose, frames } from './composition.js';
 import { cameras } from './treatments.js';
 
 function createRail(container, name, options) {
+  container.addEventListener('wheel', event => {
+    if (!event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY) || event.ctrlKey) return;
+    const before = container.scrollLeft;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientWidth : 1;
+    container.scrollLeft += event.deltaY * unit;
+    if (before !== container.scrollLeft) event.preventDefault();
+  }, { passive: false });
   const group = document.createDocumentFragment();
   const choices = options.map(({ value, text, description, silhouette }, index) => {
     const label = document.createElement('label');
@@ -50,14 +57,15 @@ export function createSelectors(cameraRail, frameRail) {
   return {
     get filter() { return cameraChoices.find(({ input }) => input.checked).input.value; },
     get frame() { return frameChoices.find(({ input }) => input.checked).input.value; },
-    refresh(image, newPhoto, aspect) {
+    refresh(image, newPhoto, layout) {
       if (newPhoto) {
         for (const { input, thumbnail } of cameraChoices) {
-          compose(thumbnail, image, { filter: input.value, frame: 'ivory', maxEdge: 112 });
+          const { turns, mirrored } = layout;
+          compose(thumbnail, image, { filter: input.value, frame: 'ivory', turns, mirrored, maxEdge: 112 });
         }
       }
       for (const { input, thumbnail } of frameChoices) {
-        compose(thumbnail, image, { filter: this.filter, frame: input.value, aspect, maxEdge: 90 });
+        compose(thumbnail, image, { filter: this.filter, frame: input.value, ...layout, maxEdge: 90 });
       }
     },
   };
