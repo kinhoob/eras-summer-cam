@@ -10,24 +10,22 @@ export function irisShape(width, height, opening) {
   return `polygon(evenodd, ${[...outline, ...aperture, aperture[0]].join(', ')})`;
 }
 
-export async function blinkLens(visor, onClosed) {
-  const { width, height } = visor.getBoundingClientRect();
-  if (!width || !height) return onClosed();
+export const lensDuration = 400;
+
+export function blinkLens(visor, delay) {
+  const width = visor.clientWidth;
+  const height = visor.clientHeight;
   const blades = document.createElement('div');
   blades.className = 'lens-blades';
   blades.setAttribute('aria-hidden', 'true');
   visor.append(blades);
-  const frames = fractions => fractions.map(opening => ({ clipPath: irisShape(width, height, opening) }));
-  try {
-    await blades.animate(frames([1, .37, 0]), {
-      duration: 145, easing: 'cubic-bezier(.3,.06,.72,.55)', fill: 'forwards',
-    }).finished;
-    if (!onClosed()) return false;
-    await blades.animate(frames([0, .22, .63, 1]), {
-      duration: 230, easing: 'cubic-bezier(.22,.7,.26,1)', fill: 'both',
-    }).finished;
-    return true;
-  } finally {
-    blades.remove();
-  }
+  const animation = blades.animate([
+    { opening: 1, offset: 0, easing: 'ease-in' },
+    { opening: 0, offset: .33 },
+    { opening: 0, offset: .43, easing: 'cubic-bezier(.22,.7,.26,1)' },
+    { opening: 1, offset: 1 },
+  ].map(({ opening, ...frame }) => ({ ...frame, clipPath: irisShape(width, height, opening) })),
+  { delay, duration: lensDuration, fill: 'both' });
+  animation.finished.then(() => blades.remove(), () => blades.remove());
+  return animation;
 }

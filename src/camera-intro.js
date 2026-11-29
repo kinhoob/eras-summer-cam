@@ -1,4 +1,5 @@
 import { Object3D } from 'three';
+import { blinkLens, lensDuration } from './lens-motion.js';
 
 const poses = [
   { offset: 0, position: [-.1, -105, -2050], rotation: [.35, -.86, -.14], opacity: 0 },
@@ -8,6 +9,7 @@ const poses = [
   { offset: 1, position: [0, 0, 0], rotation: [0, 0, 0], opacity: 1 },
 ];
 const arrivalDuration = 1760;
+const lensDelay = arrivalDuration - 160;
 
 export function playCameraIntro() {
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,13 +30,14 @@ export function playCameraIntro() {
     };
   }), { duration: arrivalDuration, easing: 'cubic-bezier(.32, .15, .3, 1)' });
 
-  const animations = [intro];
+  const lens = blinkLens(device.querySelector('.screen'), lensDelay);
+  const animations = [intro, lens];
   for (const element of reveal) {
     element.inert = true;
     const animation = element.animate([
       { opacity: 0, translate: '0 9px' },
       { opacity: 1, translate: '0 0' },
-    ], { duration: 300, delay: arrivalDuration, fill: 'backwards', easing: 'cubic-bezier(.2, .75, .34, 1)' });
+    ], { duration: 300, delay: lensDelay + lensDuration, fill: 'backwards', easing: 'cubic-bezier(.2, .75, .34, 1)' });
     animations.push(animation);
     animation.finished.catch(() => {}).finally(() => { element.inert = false; });
   }

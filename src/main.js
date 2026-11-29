@@ -7,7 +7,6 @@ import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { applyTreatment, cameras } from './treatments.js';
 import { drawCameraFrame, makePhotoStrip } from './camera-capture.js';
-import { blinkLens } from './lens-motion.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -444,23 +443,10 @@ shutter.addEventListener('click', async () => {
       bitmap.close();
       return;
     }
-    const showCapture = () => {
-      if (request !== cameraRequest) {
-        bitmap.close();
-        return false;
-      }
-      photoRequest++;
-      if (stripMode) aspectOptions.querySelector('[value="native"]').checked = true;
-      setImage(bitmap, stripMode ? 'Tira de três fotos' : 'Foto capturada');
-      return true;
-    };
-    if (animateShutter) {
-      const claimedPhoto = photoRequest + 1;
-      if (!await blinkLens(photo.parentElement, showCapture) || claimedPhoto !== photoRequest || !viewfinder.hidden) return;
-      revealPolaroid();
-    } else {
-      showCapture();
-    }
+    photoRequest++;
+    if (stripMode) aspectOptions.querySelector('[value="native"]').checked = true;
+    setImage(bitmap, stripMode ? 'Tira de três fotos' : 'Foto capturada');
+    if (animateShutter) revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;
