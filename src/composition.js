@@ -26,7 +26,7 @@ const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
-  position = 'center', date = '',
+  position = 'center', date = '', zoom = 1,
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -51,8 +51,8 @@ export function compose(canvas, image, {
   context.fillStyle = original ? '#fff' : design.paper;
   context.fillRect(0, 0, canvas.width, canvas.height);
   const fit = Math.max(width / imageWidth, height / imageHeight);
-  const drawWidth = ratio ? imageWidth * fit : width;
-  const drawHeight = ratio ? imageHeight * fit : height;
+  const drawWidth = ratio ? imageWidth * fit * zoom : width;
+  const drawHeight = ratio ? imageHeight * fit * zoom : height;
   const travelX = Math.max(0, drawWidth - width);
   const travelY = Math.max(0, drawHeight - height);
   context.save();

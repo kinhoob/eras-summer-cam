@@ -5,6 +5,8 @@ import './carousel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
+import { applyTreatment, cameras } from './treatments.js';
+import { drawCameraFrame, makePhotoStrip } from './camera-capture.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -17,6 +19,12 @@ const switchCamera = elements['switch-camera'];
 const flashCamera = elements['flash-camera'];
 const { exposure } = elements;
 const exposureValue = elements['exposure-value'];
+const livePhoto = elements['live-photo'];
+const liveFilter = elements['live-filter'];
+const zoomInput = elements['photo-zoom'];
+const zoomTools = elements['zoom-tools'];
+const booth = elements.booth;
+for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
@@ -34,6 +42,9 @@ let showingOriginal = false;
 let stream;
 let facingMode = 'environment';
 let flashMode = 'off';
+let liveFrame;
+let liveSwipe;
+let zoom = 1;
 let cameraRequest = 0;
 let photoRequest = 0;
 let exportRequest = 0;
@@ -48,6 +59,8 @@ let panY = .5;
 let travel;
 let drag;
 let dragFrame;
+const cropPointers = new Map();
+let pinch;
 let galleryToastTimer;
 let shutterMotion;
 const panHint = elements['pan-hint'];
@@ -64,7 +77,7 @@ function report(message = '') {
 
 function photoLayout() {
   return {
-    turns, mirrored, panX, panY, aspect: aspectOptions.querySelector(':checked').value,
+    turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
     position: signaturePosition.querySelector(':checked').value,
     date: signatureDate.checked ? photoDate : '',
   };
@@ -82,7 +95,10 @@ function render(animate = false) {
     ...(showingOriginal ? {} : layout),
     original: showingOriginal, maxEdge: 900,
   });
-  const canPan = !showingOriginal && layout.aspect === 'landscape'
+  const canCrop = !showingOriginal && layout.aspect !== 'native';
+  zoomTools.hidden = !canCrop;
+  photo.classList.toggle('can-crop', canCrop);
+  const canPan = canCrop
     && Math.max(travel.travelX, travel.travelY) > .5;
   photo.classList.toggle('can-pan', canPan);
   photo.tabIndex = canPan ? 0 : -1;
@@ -133,12 +149,15 @@ function queueExport() {
 }
 
 function releaseCamera() {
+  cancelAnimationFrame(liveFrame);
+  livePhoto.hidden = true;
   stream?.getTracks().forEach(track => track.stop());
   stream = undefined;
   viewfinder.srcObject = null;
   flashMode = 'off';
   flashCamera.setAttribute('aria-pressed', 'false');
   flashCamera.disabled = switchCamera.disabled = true;
+  booth.disabled = liveFilter.disabled = true;
   document.body.classList.remove('screen-flash');
 }
 
@@ -156,7 +175,7 @@ function stopCamera() {
 function setImage(bitmap, newLabel) {
   revealMotion?.cancel();
   stopCamera();
-  image?.close();
+  image?.close?.();
   image = bitmap;
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
@@ -164,6 +183,8 @@ function setImage(bitmap, newLabel) {
   turns = 0;
   mirrored = false;
   panX = panY = .5;
+  zoom = 1;
+  zoomInput.value = '1';
   mirror.setAttribute('aria-pressed', 'false');
   rotate.disabled = mirror.disabled = false;
   compare.disabled = false;
@@ -245,6 +266,40 @@ function revealScreen() {
   screen.scrollIntoView({ block: 'nearest' });
 }
 
+function startLivePreview(request) {
+  let last = -Infinity;
+  function draw(now) {
+    if (request !== cameraRequest) return;
+    if (now - last >= 80 && viewfinder.readyState >= 2) {
+      const context = drawCameraFrame(livePhoto, viewfinder, exposureBrightness(), 360);
+      applyTreatment(context, liveFilter.value, 0, 0, livePhoto.width, livePhoto.height);
+      livePhoto.hidden = false;
+      last = now;
+    }
+    liveFrame = requestAnimationFrame(draw);
+  }
+  liveFilter.value = selectors.filter;
+  liveFrame = requestAnimationFrame(draw);
+}
+
+liveFilter.addEventListener('change', () => selectors.selectFilter(liveFilter.value));
+livePhoto.addEventListener('pointerdown', event => {
+  liveSwipe = event.clientX;
+  livePhoto.setPointerCapture(event.pointerId);
+});
+livePhoto.addEventListener('pointerup', event => {
+  const delta = event.clientX - liveSwipe;
+  const next = liveFilter.selectedIndex + (delta < 0 ? 1 : -1);
+  if (Math.abs(delta) < 35 || next < 0 || next >= liveFilter.length || liveFilter.disabled) return;
+  liveFilter.selectedIndex = next;
+  selectors.selectFilter(liveFilter.value);
+});
+booth.addEventListener('click', () => {
+  const enabled = booth.getAttribute('aria-pressed') !== 'true';
+  booth.setAttribute('aria-pressed', String(enabled));
+  shutterLabel.textContent = enabled ? 'Fazer tira de fotos' : 'Tirar foto';
+});
+
 async function openCamera(requestedFacing = facingMode, switching = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
     report('Câmera indisponível neste endereço ou navegador. Escolha uma foto da galeria.');
@@ -255,7 +310,7 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   const previousFacing = facingMode;
   releaseCamera();
   shutter.disabled = true;
-  shutterLabel.textContent = 'Tirar foto';
+  shutterLabel.textContent = booth.getAttribute('aria-pressed') === 'true' ? 'Fazer tira de fotos' : 'Tirar foto';
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
   viewfinder.hidden = capture.hidden = false;
@@ -280,6 +335,8 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     if (request !== cameraRequest) return;
     facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
     shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
+    booth.disabled = liveFilter.disabled = exposure.disabled = false;
+    startLivePreview(request);
     report();
   } catch {
     if (request !== cameraRequest) return;
@@ -336,6 +393,21 @@ flashCamera.addEventListener('click', async () => {
   flashCamera.setAttribute('aria-pressed', String(flashMode !== 'off'));
 });
 
+const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+async function captureFrame(request) {
+  if (flashMode === 'screen') {
+    document.body.classList.add('screen-flash');
+    await wait(230);
+  }
+  if (request !== cameraRequest) return;
+  if (!viewfinder.videoWidth || !viewfinder.videoHeight) throw new Error('Câmera sem imagem');
+  const canvas = document.createElement('canvas');
+  drawCameraFrame(canvas, viewfinder, exposureBrightness(), 2400);
+  document.body.classList.remove('screen-flash');
+  return canvas;
+}
+
 shutter.addEventListener('click', async () => {
   const animateShutter = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (animateShutter) {
@@ -349,34 +421,37 @@ shutter.addEventListener('click', async () => {
     return;
   }
   const request = cameraRequest;
-  shutter.disabled = true;
-  const canvas = document.createElement('canvas');
+  const stripMode = booth.getAttribute('aria-pressed') === 'true';
+  const controls = [shutter, switchCamera, flashCamera, exposure, booth, liveFilter];
+  controls.forEach(control => { control.disabled = true; });
   try {
-    if (flashMode === 'screen') {
-      document.body.classList.add('screen-flash');
-      await new Promise(resolve => setTimeout(resolve, 230));
-      if (request !== cameraRequest) return;
+    const photos = [];
+    const count = stripMode ? 3 : 1;
+    for (let index = 0; index < count; index++) {
+      if (stripMode) {
+        report(`Prepare-se para a foto ${index + 1} de 3.`);
+        await wait(1300);
+        if (request !== cameraRequest) return;
+      }
+      const captured = await captureFrame(request);
+      if (!captured || request !== cameraRequest) return;
+      photos.push(captured);
+      if (stripMode && animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
     }
-    canvas.width = viewfinder.videoWidth;
-    canvas.height = viewfinder.videoHeight;
-    const context = canvas.getContext('2d');
-    context.drawImage(viewfinder, 0, 0);
-    context.fillStyle = `rgba(0,0,0,${1 - exposureBrightness()})`;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    document.body.classList.remove('screen-flash');
-    const bitmap = await createImageBitmap(canvas);
+    const bitmap = await createImageBitmap(stripMode ? makePhotoStrip(photos) : photos[0]);
     if (request !== cameraRequest) {
       bitmap.close();
       return;
     }
     photoRequest++;
-    setImage(bitmap, 'Foto capturada');
+    if (stripMode) aspectOptions.querySelector('[value="native"]').checked = true;
+    setImage(bitmap, stripMode ? 'Tira de três fotos' : 'Foto capturada');
     if (animateShutter) revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;
     document.body.classList.remove('screen-flash');
-    shutter.disabled = false;
+    controls.forEach(control => { control.disabled = false; });
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });
@@ -423,16 +498,23 @@ file.addEventListener('change', () => {
 });
 
 editor.addEventListener('change', event => {
+  if (event.target === zoomInput) return;
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;
     elements['camera-model'].textContent = selectors.cameraName;
+    liveFilter.value = selectors.filter;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       screen.animate([{ opacity: .65, scale: '.985' }, { opacity: 1, scale: '1' }],
         { duration: 240, easing: 'ease-out' });
     }
   }
-  if (aspectOptions.contains(event.target)) panX = panY = .5;
+  if (editor.hidden) return;
+  if (aspectOptions.contains(event.target)) {
+    panX = panY = .5;
+    zoom = 1;
+    zoomInput.value = '1';
+  }
   showingOriginal = false;
   render(true);
   if (!image) return;
@@ -469,8 +551,48 @@ mirror.addEventListener('click', () => {
 
 const clampPan = value => Math.max(0, Math.min(1, value));
 
+function updateZoom(value) {
+  zoom = Math.max(1, Math.min(3, value));
+  zoomInput.value = String(zoom);
+}
+
+zoomInput.addEventListener('input', () => {
+  updateZoom(Number(zoomInput.value));
+  render();
+  refreshSelectors();
+  queueExport();
+});
+
+elements['reset-crop'].addEventListener('click', () => {
+  panX = panY = .5;
+  updateZoom(1);
+  render();
+  refreshSelectors();
+  queueExport();
+});
+
+function cropDistance() {
+  const [a, b] = cropPointers.values();
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+function scheduleCropRender() {
+  if (dragFrame) return;
+  dragFrame = requestAnimationFrame(() => {
+    dragFrame = undefined;
+    render();
+  });
+}
+
 photo.addEventListener('pointerdown', event => {
-  if (drag || event.button !== 0 || !photo.classList.contains('can-pan')) return;
+  if (event.button !== 0 || !photo.classList.contains('can-crop') || cropPointers.size >= 2) return;
+  cropPointers.set(event.pointerId, event);
+  photo.setPointerCapture(event.pointerId);
+  if (cropPointers.size === 2) {
+    pinch = { distance: Math.max(1, cropDistance()), zoom, changed: Boolean(drag?.changed) };
+    drag = undefined;
+    return;
+  }
   previewMotion?.cancel();
   const bounds = photo.getBoundingClientRect();
   const scale = Math.min(bounds.width / photo.width, bounds.height / photo.height);
@@ -478,10 +600,21 @@ photo.addEventListener('pointerdown', event => {
     id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY,
     width: travel.travelX * scale, height: travel.travelY * scale, changed: false,
   };
-  photo.setPointerCapture(event.pointerId);
 });
 
 photo.addEventListener('pointermove', event => {
+  if (!cropPointers.has(event.pointerId)) return;
+  cropPointers.set(event.pointerId, event);
+  if (pinch && cropPointers.size === 2) {
+    const before = zoom;
+    updateZoom(pinch.zoom * cropDistance() / pinch.distance);
+    if (zoom !== before) {
+      if (!pinch.changed) invalidateExport();
+      pinch.changed = true;
+      scheduleCropRender();
+    }
+    return;
+  }
   if (drag?.id !== event.pointerId) return;
   const x = drag.width > .5 ? clampPan(drag.panX - (event.clientX - drag.x) / drag.width) : panX;
   const y = drag.height > .5 ? clampPan(drag.panY - (event.clientY - drag.y) / drag.height) : panY;
@@ -490,16 +623,13 @@ photo.addEventListener('pointermove', event => {
   drag.changed = true;
   panX = x;
   panY = y;
-  if (dragFrame) return;
-  dragFrame = requestAnimationFrame(() => {
-    dragFrame = undefined;
-    render();
-  });
+  scheduleCropRender();
 });
 
 photo.addEventListener('lostpointercapture', event => {
-  if (drag?.id !== event.pointerId) return;
-  const changed = drag.changed;
+  if (!cropPointers.delete(event.pointerId)) return;
+  const changed = Boolean(pinch?.changed || drag?.changed);
+  pinch = undefined;
   drag = undefined;
   if (!changed) return;
   if (dragFrame) {

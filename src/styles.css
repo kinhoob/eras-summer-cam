@@ -41,10 +41,13 @@ canvas, video { display: block; width: 100%; height: 100%; min-width: 0; min-hei
 .print-paper canvas { object-fit: fill; }
 .print-slot { position: absolute; z-index: 1; top: -5px; left: -6px; right: -6px; height: 8px; border: 1px solid #6b6453; border-radius: 4px; background: #080908; box-shadow: 0 2px 3px #000a, inset 0 1px 1px #ffffff24; }
 .export-icons.is-waiting { visibility: hidden; }
-#photo.can-pan { cursor: grab; touch-action: none; outline-offset: -2px; }
+#photo.can-crop { touch-action: none; }
+#photo.can-pan { cursor: grab; outline-offset: -2px; }
 #photo.can-pan:active { cursor: grabbing; }
 .focus-mark { display: none; pointer-events: none; position: absolute; top: 50%; left: 50%; width: 27%; aspect-ratio: 3 / 2; transform: translate(-50%,-50%); opacity: .85; background: linear-gradient(#fff,#fff) left top / 12px 1px, linear-gradient(#fff,#fff) left top / 1px 12px, linear-gradient(#fff,#fff) right top / 12px 1px, linear-gradient(#fff,#fff) right top / 1px 12px, linear-gradient(#fff,#fff) left bottom / 12px 1px, linear-gradient(#fff,#fff) left bottom / 1px 12px, linear-gradient(#fff,#fff) right bottom / 12px 1px, linear-gradient(#fff,#fff) right bottom / 1px 12px; background-repeat: no-repeat; }
-video:not([hidden]) + .focus-mark { display: block; }
+video:not([hidden]) ~ .focus-mark { display: block; }
+#viewfinder, #live-photo { grid-area: 1 / 1; }
+#live-photo { position: relative; touch-action: pan-y; }
 .source-actions { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 11px 5px 10px; }
 .gallery-toast { position: absolute; z-index: 1; left: 4px; bottom: 100%; max-width: calc(100% - 8px); padding: 8px 11px; border-radius: 8px; background: #f2e8d3; color: #201c13; font-size: .82rem; box-shadow: 0 4px 16px #0008; pointer-events: none; animation: gallery-toast-in .2s ease-out; }
 .gallery-toast:empty { display: none; }
@@ -72,6 +75,11 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 .camera-exposure { flex: 1 1 150px; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-items: center; padding: 4px 7px; font-size: .82rem; }
 .camera-exposure input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
 .camera-exposure output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.camera-picker, .zoom-tools label { display: flex; align-items: center; gap: 7px; font-size: .85rem; }
+.camera-picker select { min-height: 44px; padding: 0 7px; max-width: 155px; border: 1px solid #695d48; border-radius: 8px; background: #191a16; color: #f4e8cf; }
+.zoom-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.zoom-tools label { flex: 1; min-width: 0; padding: 0 4px; }
+.zoom-tools input { flex: 1; min-width: 0; accent-color: var(--accent); }
 .screen-flash::after { content: ''; position: fixed; inset: 0; z-index: 100; background: #fff8e7; pointer-events: none; }
 .photo-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 #pan-hint { margin: 0 4px 8px; color: var(--muted); font-size: .82rem; }
