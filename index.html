@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111210">
 <title>ERAS Summer Cam</title>
-  <script type="module" crossorigin src="./assets/index-B5TPVjgP.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CHO2-pi-.css">
+  <script type="module" crossorigin src="./assets/index-B7MemBb5.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-gSLY73sj.css">
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +27,7 @@
         </div>
       </div>
       <div class="source-actions">
-        <button id="gallery" class="secondary gallery" aria-label="Escolher da galeria">Galeria</button>
+        <button id="gallery" class="secondary gallery icon-button" aria-label="Escolher da galeria" title="Galeria"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></button>
         <div class="shutter-control">
           <button id="shutter" class="shutter" aria-labelledby="shutter-label"></button>
           <span id="shutter-label">Abrir câmera</span>
@@ -38,6 +38,11 @@
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">
+        <div class="photo-tools">
+          <button id="rotate" class="secondary icon-button" aria-label="Girar foto 90 graus" title="Girar 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 8M4 5v5h5"/></svg></button>
+          <button id="mirror" class="secondary icon-button" aria-label="Espelhar foto na horizontal" title="Espelhar foto" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 17h5V7l-5 10Zm18 0h-5V7l5 10Z"/></svg></button>
+          <span id="pan-hint" hidden>Arraste a foto para enquadrar</span>
+        </div>
         <fieldset class="selector">
           <legend>Proporção</legend>
           <div class="aspect-options" id="aspect-options">
@@ -56,8 +61,10 @@
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
-          <button id="save" class="primary" disabled>Salvar foto</button>
-          <button id="share" class="secondary" disabled>Compartilhar</button>
+          <div class="export-icons" role="group" aria-label="Exportar foto">
+            <button id="save" class="primary icon-button" aria-label="Salvar foto" title="Salvar foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+            <button id="share" class="secondary icon-button" aria-label="Compartilhar" title="Compartilhar" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
+          </div>
         </div>
       </div>
       <p id="status" class="status" role="status"></p>
