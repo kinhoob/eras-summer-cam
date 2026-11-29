@@ -1,6 +1,7 @@
 import './styles.css';
 import './camera-skins.css';
 import './camera-body.css';
+import './carousel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
