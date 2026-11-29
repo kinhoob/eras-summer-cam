@@ -73,7 +73,11 @@
             <label><input type="radio" name="signature-position" value="center" checked><span>Centro</span></label>
             <label><input type="radio" name="signature-position" value="right"><span>Direita</span></label>
           </div>
-          <label class="signature-date"><input id="signature-date" type="checkbox"> Mostrar data</label>
+          <label class="signature-date">
+            <input id="signature-date" type="checkbox" role="switch">
+            <span>Mostrar data</span>
+            <i class="signature-switch" aria-hidden="true"></i>
+          </label>
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
