@@ -174,3 +174,43 @@
 @media (prefers-reduced-motion: reduce) {
   .camera-body { transition: none; }
 }
+
+.device[data-camera="midnight"] {
+  --shell-radius: 32px 9px 32px 9px;
+  --shell-border: #5e8295;
+  --shell: linear-gradient(155deg,#395566,#17242e 60%,#121a21);
+  --visor-radius: 18px 5px 18px 5px;
+  --grip-width: 9%;
+  --grip-surface: repeating-linear-gradient(0deg,#14242b 0 2px,#375564 2px 5px);
+  --deck: linear-gradient(#314e5c,#16242c);
+  --shutter-light: #c9f6ff;
+  --shutter-mid: #6cbbd3;
+  --shutter-dark: #30576b;
+}
+.device[data-camera="redscale"] {
+  --shell-radius: 8px 8px 25px 25px;
+  --shell-border: #ba7d52;
+  --shell: linear-gradient(#a67152,#6d3428 48px,#3e251f 49px,#46231b);
+  --visor-radius: 5px;
+  --grip-width: 19%;
+  --grip-surface: repeating-linear-gradient(125deg,#542f24 0 3px,#6b3c2f 3px 5px);
+  --deck: linear-gradient(#673b2e,#381f19);
+  --shutter-light: #ffe0b9;
+  --shutter-mid: #ca8051;
+  --shutter-dark: #883824;
+}
+.device[data-camera="infrared"] {
+  --shell-radius: 13px 36px 13px 17px;
+  --shell-border: #a18caf;
+  --shell: linear-gradient(155deg,#625374,#3e304d 42%,#241e31);
+  --visor-radius: 6px 18px 7px 7px;
+  --grip-width: 16%;
+  --grip-surface: repeating-linear-gradient(90deg,#32273e 0 2px,#675574 2px 5px);
+  --deck: linear-gradient(#52435f,#2b2336);
+  --shutter-light: #ffe3fb;
+  --shutter-mid: #c08eb8;
+  --shutter-dark: #74476f;
+}
+[data-film="midnight"] { --pack: linear-gradient(130deg,#12263c 25%,#3f9fae 58%,#1b293d 60%); }
+[data-film="redscale"] { --pack: linear-gradient(115deg,#652a22 32%,#be6239 32% 68%,#e6a754 68%); }
+[data-film="infrared"] { --pack: linear-gradient(114deg,#6a467b 25%,#d181a5 26% 53%,#85a792 54%); }

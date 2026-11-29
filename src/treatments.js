@@ -27,6 +27,18 @@ const profiles = {
     curve: [5, 32, 132, 220, 247], saturation: 1.23, vibrance: .22, warmth: 15, grain: 21, size: 1.6, vignette: .26,
     shadows: [6, -4, 10], highlights: [9, 3, -8], glow: 5, leak: 23,
   },
+  midnight: {
+    curve: [4, 28, 103, 182, 241], saturation: .72, grain: 10, size: .85, vignette: .19,
+    shadows: [-23, 9, 35], highlights: [-25, 4, 19], warmth: -15,
+  },
+  redscale: {
+    curve: [7, 38, 133, 213, 246], saturation: .53, grain: 24, size: 1.45, vignette: .17,
+    shadows: [21, -6, -21], highlights: [20, 5, -37], warmth: 37, leak: 7,
+  },
+  infrared: {
+    curve: [11, 43, 137, 218, 249], saturation: 1.12, grain: 11, size: 1, vignette: .07,
+    shadows: [3, 1, 11], highlights: [5, 2, 5], foliageShift: 1.7,
+  },
 };
 
 export const cameras = [
@@ -37,6 +49,9 @@ export const cameras = [
   ['cine', 'Super 8', 'Sombras azuladas', 'cine'],
   ['toy', 'Câmera toy', 'Vinheta e luz', 'toy'],
   ['mono', 'Telêmetro P&B', 'Prata e grão', 'rangefinder'],
+  ['midnight', 'CCD Noturna', 'Ciano e sombras profundas', 'compact'],
+  ['redscale', '35 mm Redscale', 'Vermelho e cobre', 'reflex'],
+  ['infrared', 'SLR Infravermelha', 'Verdes em rosa', 'reflex'],
   ['plain', 'Original', 'Sem tratamento', 'original'],
 ];
 
@@ -79,6 +94,7 @@ export function applyTreatment(context, name, left, top, width, height) {
   const saturation = profile.saturation;
   const vibrance = profile.vibrance ?? 0;
   const warmth = profile.warmth ?? 0;
+  const foliageShift = profile.foliageShift ?? 0;
   const [sr, sg, sb] = profile.shadows;
   const [hr, hg, hb] = profile.highlights;
   const glow = profile.glow ?? 0;
@@ -112,9 +128,10 @@ export function applyTreatment(context, name, left, top, width, height) {
       const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
       const color = saturation + vibrance * (1 - chroma / 255);
       const warm = warmth * 4 * light * (1 - light);
-      data[i] = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm;
-      data[i + 1] = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3;
-      data[i + 2] = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55;
+      const foliage = Math.max(0, green - Math.max(red, blue)) * foliageShift;
+      data[i] = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm + foliage * 1.1;
+      data[i + 1] = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3 - foliage * .63;
+      data[i + 2] = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55 + foliage * .78;
     }
   }
   context.putImageData(pixels, left, top);
