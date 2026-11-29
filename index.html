@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111210">
 <title>ERAS Summer Cam</title>
-  <script type="module" crossorigin src="./assets/index-55DTgx97.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B3dpMS0K.css">
+  <script type="module" crossorigin src="./assets/index-Dappt8zr.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DpU2eE77.css">
 </head>
 <body>
 <header class="masthead">
@@ -23,6 +23,7 @@
             <div class="screen">
               <canvas id="photo" role="img" aria-label="Prévia da fotografia"></canvas>
               <video id="viewfinder" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
+              <canvas id="live-photo" hidden aria-label="Prévia ao vivo com filtro" role="img"></canvas>
               <i class="focus-mark" aria-hidden="true"></i>
             </div>
           </div>
@@ -41,6 +42,8 @@
       <div id="capture-controls" class="controls capture" hidden>
         <button id="switch-camera" class="secondary" disabled>Virar câmera</button>
         <button id="flash-camera" class="secondary" aria-pressed="false" disabled>Flash</button>
+        <label class="camera-picker">Filtro ao vivo<select id="live-filter"></select></label>
+        <button id="booth" class="secondary" aria-pressed="false">Cabine · 3 fotos</button>
         <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
           <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
         </label>
@@ -55,7 +58,11 @@
             <button id="share" class="secondary icon-button" aria-label="Compartilhar" title="Compartilhar" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button>
           </div>
         </div>
-        <p id="pan-hint" hidden>Arraste a foto para enquadrar</p>
+        <p id="pan-hint" hidden>Arraste a foto ou use as setas para enquadrar.</p>
+        <div id="zoom-tools" hidden class="zoom-tools">
+          <label for="photo-zoom">Zoom <input id="photo-zoom" type="range" min="1" max="3" step=".01" value="1"></label>
+          <button id="reset-crop" class="secondary">Recentralizar</button>
+        </div>
         <fieldset class="selector">
           <legend>Proporção</legend>
           <div class="aspect-options" id="aspect-options">
