@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111210">
 <title>ERAS Summer Cam</title>
-  <script type="module" crossorigin src="./assets/index-BcZu9J_z.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-wHmf8Oqg.css">
+  <script type="module" crossorigin src="./assets/index-C3dhv-BH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-4Mg26BGn.css">
 </head>
 <body>
 <header class="masthead">
@@ -39,6 +39,11 @@
         </div>
       </div>
       <div id="capture-controls" class="controls capture" hidden>
+        <button id="switch-camera" class="secondary" disabled>Virar câmera</button>
+        <button id="flash-camera" class="secondary" aria-pressed="false" disabled>Flash</button>
+        <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
+          <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
+        </label>
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">
