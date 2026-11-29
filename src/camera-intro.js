@@ -14,7 +14,7 @@ export function playCameraIntro() {
   if (preference.matches || location.hash) return;
 
   const device = document.querySelector('.device');
-  const reveal = document.querySelectorAll('.masthead, .source-actions, #edit-controls, .collection');
+  const reveal = document.querySelectorAll('.masthead, #top-exports, .source-actions, #edit-controls, .collection');
   const width = device.getBoundingClientRect().width;
   const camera = new Object3D();
   const intro = device.animate(poses.map(({ offset, position, rotation, opacity }) => {

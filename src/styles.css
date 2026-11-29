@@ -28,7 +28,9 @@ a { color: inherit; }
 .device-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 3px 12px; }
 .device-head h1 { display: flex; align-items: center; min-height: 1.15rem; margin: 0; }
 .device-head h1 span { margin-left: 5px; color: var(--accent); font: 600 .68rem ui-monospace, monospace; letter-spacing: .11em; }
-.camera-vent { width: 32px; height: 12px; background: radial-gradient(circle, #090a08 1.2px, #66675c 1.55px, transparent 1.9px) 0 0 / 6px 6px; }
+#top-exports.is-capturing { visibility: hidden; }
+#top-exports .export-icons { padding: 0; border: 0; background: transparent; }
+#top-exports .icon-button { border-radius: 8px; }
 .lcd { min-width: 0; padding: 5px; border: 1px solid #080907; border-radius: 12px; background: #141611; box-shadow: 0 1px 0 #ffffff23, inset 0 1px 4px #000; }
 .lcd-header { display: flex; align-items: center; gap: 8px; padding: 4px 7px 7px; color: #e9d4a9; font: .72rem/1.35 ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
 .camera-lamp { width: 6px; height: 6px; border-radius: 50%; background: #777567; box-shadow: 0 0 0 2px #090a08; }

@@ -14,6 +14,13 @@ const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
+const topExports = elements['top-exports'];
+const topIcons = save.parentElement.cloneNode(true);
+const [topSave, topShare] = topIcons.querySelectorAll('button');
+topSave.id = 'save-top';
+topShare.id = 'share-top';
+topExports.append(topIcons);
+const exportButtons = [save, share, topSave, topShare];
 
 playCameraIntro();
 
@@ -85,7 +92,7 @@ function invalidateExport() {
   const request = ++exportRequest;
   clearTimeout(exportTimer);
   result = null;
-  save.disabled = share.disabled = true;
+  exportButtons.forEach(button => { button.disabled = true; });
   return request;
 }
 
@@ -103,7 +110,7 @@ function queueExport() {
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
       result = encoded;
-      save.disabled = share.disabled = false;
+      exportButtons.forEach(button => { button.disabled = false; });
     } catch {
       if (request === exportRequest) report('Não foi possível preparar a foto para salvar.');
     } finally {
@@ -119,6 +126,7 @@ function stopCamera() {
   viewfinder.srcObject = null;
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
+  topExports.classList.remove('is-capturing');
   shutter.disabled = false;
   shutterLabel.textContent = 'Abrir câmera';
   mode.textContent = label || 'Prévia';
@@ -157,6 +165,7 @@ async function openCamera() {
   shutterLabel.textContent = 'Tirar foto';
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
+  topExports.classList.add('is-capturing');
   viewfinder.hidden = capture.hidden = false;
   report('Aguardando acesso à câmera.');
   revealScreen();
@@ -346,11 +355,11 @@ function download(current) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-save.addEventListener('click', () => {
+function savePhoto() {
   if (result) download(result);
-});
+}
 
-share.addEventListener('click', async () => {
+async function sharePhoto() {
   const current = result;
   if (!current) return;
   try {
@@ -363,7 +372,10 @@ share.addEventListener('click', async () => {
   }
   download(current);
   report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
-});
+}
+
+for (const button of [save, topSave]) button.addEventListener('click', savePhoto);
+for (const button of [share, topShare]) button.addEventListener('click', sharePhoto);
 
 loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
   if (!response.ok) throw new Error('Foto de demonstração indisponível');
