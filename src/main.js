@@ -40,6 +40,7 @@ let exportRequest = 0;
 let exportTimer;
 let result;
 let previewMotion;
+let revealMotion;
 let turns = 0;
 let mirrored = false;
 let panX = .5;
@@ -153,6 +154,7 @@ function stopCamera() {
 }
 
 function setImage(bitmap, newLabel) {
+  revealMotion?.cancel();
   stopCamera();
   image?.close();
   image = bitmap;
@@ -165,9 +167,37 @@ function setImage(bitmap, newLabel) {
   mirror.setAttribute('aria-pressed', 'false');
   rotate.disabled = mirror.disabled = false;
   compare.disabled = false;
-  render(newLabel !== 'Foto de demonstração');
+  render(newLabel === 'Foto da galeria');
   refreshSelectors();
   queueExport();
+}
+
+function revealPolaroid() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  previewMotion?.cancel();
+  const actions = editor.querySelector('.export-icons');
+  screen.classList.add('is-developing');
+  actions.classList.add('is-waiting');
+  actions.inert = true;
+  const motion = photo.animate([
+    { transform: 'translateY(-86%) scale(.97)', filter: 'saturate(.25) brightness(1.46)', opacity: .12 },
+    { offset: .7, transform: 'translateY(2%) scale(1)', filter: 'saturate(.6) brightness(1.1)', opacity: 1 },
+    { transform: 'translateY(0) scale(1)', filter: 'saturate(1) brightness(1)', opacity: 1 },
+  ], { duration: 860, easing: 'cubic-bezier(.2,.72,.25,1)' });
+  revealMotion = motion;
+  const reset = reveal => {
+    if (revealMotion !== motion) return;
+    revealMotion = undefined;
+    screen.classList.remove('is-developing');
+    actions.classList.remove('is-waiting');
+    actions.inert = false;
+    if (reveal) {
+      actions.animate([
+        { opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 180, easing: 'ease-out' });
+    }
+  };
+  motion.finished.then(() => reset(true), () => reset(false));
 }
 
 function revealScreen() {
@@ -300,7 +330,7 @@ shutter.addEventListener('click', async () => {
     }
     photoRequest++;
     setImage(bitmap, 'Foto capturada');
-    if (animateShutter) screen.animate([{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], 210);
+    if (animateShutter) revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;

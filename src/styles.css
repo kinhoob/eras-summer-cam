@@ -34,6 +34,20 @@ a { color: inherit; }
 .camera-back:has(video:not([hidden])) .camera-lamp { background: var(--accent); box-shadow: 0 0 8px #ffb94eaa; }
 .screen { position: relative; height: clamp(165px, calc(100svh - 385px), 410px); background: #090a08; border-radius: 7px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 9px; overflow: hidden; }
 canvas, video { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.lcd.is-developing .screen::after {
+  content: '';
+  position: absolute;
+  inset: 1px 9% auto;
+  z-index: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #080907;
+  box-shadow: 0 1px 0 #c8974d, 0 3px 7px #000a;
+  pointer-events: none;
+  animation: polaroid-slot 860ms ease-out both;
+}
+@keyframes polaroid-slot { 0%, 67% { opacity: 1; } 100% { opacity: 0; } }
+.export-icons.is-waiting { visibility: hidden; }
 #photo.can-pan { cursor: grab; touch-action: none; outline-offset: -2px; }
 #photo.can-pan:active { cursor: grabbing; }
 .focus-mark { display: none; pointer-events: none; position: absolute; top: 50%; left: 50%; width: 27%; aspect-ratio: 3 / 2; transform: translate(-50%,-50%); opacity: .85; background: linear-gradient(#fff,#fff) left top / 12px 1px, linear-gradient(#fff,#fff) left top / 1px 12px, linear-gradient(#fff,#fff) right top / 12px 1px, linear-gradient(#fff,#fff) right top / 1px 12px, linear-gradient(#fff,#fff) left bottom / 12px 1px, linear-gradient(#fff,#fff) left bottom / 1px 12px, linear-gradient(#fff,#fff) right bottom / 12px 1px, linear-gradient(#fff,#fff) right bottom / 1px 12px; background-repeat: no-repeat; }
