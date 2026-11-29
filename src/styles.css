@@ -41,6 +41,16 @@ canvas, video { display: block; width: 100%; height: 100%; min-width: 0; min-hei
 .print-paper canvas { object-fit: fill; }
 .print-slot { position: absolute; z-index: 1; top: -5px; left: -6px; right: -6px; height: 8px; border: 1px solid #6b6453; border-radius: 4px; background: #080908; box-shadow: 0 2px 3px #000a, inset 0 1px 1px #ffffff24; }
 .export-icons.is-waiting { visibility: hidden; }
+.device:has(.lens-blades) .export-icons { visibility: hidden; }
+.lens-blades {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, #ffffff0d, transparent 46%, #000b 100%),
+    repeating-conic-gradient(from 12deg, #11120f 0deg, #30312a 27deg, #171814 43.5deg, #090907 45deg);
+}
 #photo.can-crop { touch-action: none; }
 #photo.can-pan { cursor: grab; outline-offset: -2px; }
 #photo.can-pan:active { cursor: grabbing; }
