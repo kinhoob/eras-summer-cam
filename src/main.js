@@ -176,16 +176,57 @@ function revealPolaroid() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   previewMotion?.cancel();
   const actions = editor.querySelector('.export-icons');
+  const visor = photo.parentElement;
+  const bounds = photo.getBoundingClientRect();
+  const scale = Math.min(bounds.width / photo.width, bounds.height / photo.height);
+  const stage = document.createElement('div');
+  stage.className = 'print-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  stage.style.width = `${photo.width * scale}px`;
+  stage.style.height = `${photo.height * scale}px`;
+  const mask = document.createElement('div');
+  mask.className = 'print-feed';
+  const paper = document.createElement('div');
+  paper.className = 'print-paper';
+  const print = document.createElement('canvas');
+  print.width = photo.width;
+  print.height = photo.height;
+  print.getContext('2d').drawImage(photo, 0, 0);
+  const slot = document.createElement('div');
+  slot.className = 'print-slot';
+  paper.append(print);
+  mask.append(paper);
+  stage.append(mask, slot);
+  visor.append(stage);
+
   screen.classList.add('is-developing');
   actions.classList.add('is-waiting');
   actions.inert = true;
-  const motion = photo.animate([
-    { transform: 'translateY(-86%) scale(.97)', filter: 'saturate(.25) brightness(1.46)', opacity: .12 },
-    { offset: .7, transform: 'translateY(2%) scale(1)', filter: 'saturate(.6) brightness(1.1)', opacity: 1 },
-    { transform: 'translateY(0) scale(1)', filter: 'saturate(1) brightness(1)', opacity: 1 },
-  ], { duration: 860, easing: 'cubic-bezier(.2,.72,.25,1)' });
+  const duration = 1540;
+  const feed = paper.animate([
+    { offset: 0, translate: '0 -100%' },
+    { offset: .14, translate: '0 -83%' },
+    { offset: .21, translate: '0 -83%' },
+    { offset: .40, translate: '0 -43%' },
+    { offset: .46, translate: '0 -43%' },
+    { offset: .64, translate: '0 0' },
+    { offset: 1, translate: '0 0' },
+  ], { duration, fill: 'both' });
+  const slotMotion = slot.animate([
+    { offset: 0, opacity: 1 }, { offset: .62, opacity: 1 },
+    { offset: .78, opacity: 0 }, { offset: 1, opacity: 0 },
+  ], { duration, fill: 'both' });
+  const motion = print.animate([
+    { offset: 0, opacity: 0, filter: 'brightness(1.22) saturate(.4)' },
+    { offset: .55, opacity: .04, filter: 'brightness(1.22) saturate(.4)' },
+    { offset: .76, opacity: .62, filter: 'brightness(1.1) saturate(.7)' },
+    { offset: 1, opacity: 1, filter: 'brightness(1) saturate(1)' },
+  ], { duration, fill: 'both' });
   revealMotion = motion;
   const reset = reveal => {
+    feed.cancel();
+    slotMotion.cancel();
+    stage.remove();
     if (revealMotion !== motion) return;
     revealMotion = undefined;
     screen.classList.remove('is-developing');
