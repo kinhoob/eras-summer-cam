@@ -13,6 +13,10 @@ const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
 const capture = elements['capture-controls'];
+const switchCamera = elements['switch-camera'];
+const flashCamera = elements['flash-camera'];
+const { exposure } = elements;
+const exposureValue = elements['exposure-value'];
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
@@ -28,6 +32,8 @@ let photoDate = '';
 let label = '';
 let showingOriginal = false;
 let stream;
+let facingMode = 'environment';
+let flashMode = 'off';
 let cameraRequest = 0;
 let photoRequest = 0;
 let exportRequest = 0;
@@ -125,11 +131,19 @@ function queueExport() {
   }, 100);
 }
 
-function stopCamera() {
-  cameraRequest++;
+function releaseCamera() {
   stream?.getTracks().forEach(track => track.stop());
   stream = undefined;
   viewfinder.srcObject = null;
+  flashMode = 'off';
+  flashCamera.setAttribute('aria-pressed', 'false');
+  flashCamera.disabled = switchCamera.disabled = true;
+  document.body.classList.remove('screen-flash');
+}
+
+function stopCamera() {
+  cameraRequest++;
+  releaseCamera();
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
   shutter.disabled = false;
@@ -160,13 +174,15 @@ function revealScreen() {
   screen.scrollIntoView({ block: 'nearest' });
 }
 
-async function openCamera() {
+async function openCamera(requestedFacing = facingMode, switching = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
     report('Câmera indisponível neste endereço ou navegador. Escolha uma foto da galeria.');
     return;
   }
   photoRequest++;
   const request = ++cameraRequest;
+  const previousFacing = facingMode;
+  releaseCamera();
   shutter.disabled = true;
   shutterLabel.textContent = 'Tirar foto';
   mode.textContent = 'Câmera ao vivo';
@@ -177,7 +193,10 @@ async function openCamera() {
 
   try {
     const opened = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      video: {
+        facingMode: switching ? { exact: requestedFacing } : { ideal: requestedFacing },
+        width: { ideal: 1920 }, height: { ideal: 1080 },
+      },
       audio: false,
     });
     if (request !== cameraRequest) {
@@ -188,14 +207,63 @@ async function openCamera() {
     viewfinder.srcObject = stream;
     await viewfinder.play();
     if (request !== cameraRequest) return;
-    shutter.disabled = false;
+    facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
+    shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
     report();
   } catch {
     if (request !== cameraRequest) return;
+    if (switching) {
+      const recovery = openCamera(previousFacing);
+      const recoveryRequest = cameraRequest;
+      await recovery;
+      if (cameraRequest === recoveryRequest && stream) report('A outra câmera não está disponível.');
+      return;
+    }
     stopCamera();
     report('Não foi possível abrir a câmera. Escolha uma foto da galeria.');
   }
 }
+
+switchCamera.addEventListener('click', () => {
+  openCamera(facingMode === 'user' ? 'environment' : 'user', true);
+});
+
+function exposureBrightness() {
+  return 2 ** Number(exposure.value);
+}
+
+exposure.addEventListener('input', () => {
+  exposureValue.value = Number(exposure.value).toLocaleString('pt-BR') + ' EV';
+  viewfinder.style.filter = `brightness(${exposureBrightness()})`;
+});
+
+flashCamera.addEventListener('click', async () => {
+  const track = stream?.getVideoTracks()[0];
+  if (!track) return;
+  const request = cameraRequest;
+  const enable = flashMode === 'off';
+  const waiting = enable ? Boolean(track.getCapabilities?.().torch) : flashMode === 'torch';
+  if (waiting) {
+    flashCamera.disabled = shutter.disabled = true;
+    try {
+      await track.applyConstraints({ ...track.getConstraints(), torch: { exact: enable } });
+      if (request !== cameraRequest) return;
+      flashMode = enable ? 'torch' : 'off';
+      report();
+    } catch {
+      if (request !== cameraRequest) return;
+      if (enable) flashMode = 'screen';
+      else report('Não foi possível desligar o flash físico. Feche a câmera para desligá-lo.');
+    } finally {
+      if (request === cameraRequest) flashCamera.disabled = shutter.disabled = false;
+    }
+  } else {
+    flashMode = enable ? 'screen' : 'off';
+  }
+  if (flashMode === 'screen') report('Flash de tela ligado para o próximo disparo.');
+  else if (!waiting) report();
+  flashCamera.setAttribute('aria-pressed', String(flashMode !== 'off'));
+});
 
 shutter.addEventListener('click', async () => {
   const animateShutter = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -213,9 +281,18 @@ shutter.addEventListener('click', async () => {
   shutter.disabled = true;
   const canvas = document.createElement('canvas');
   try {
+    if (flashMode === 'screen') {
+      document.body.classList.add('screen-flash');
+      await new Promise(resolve => setTimeout(resolve, 230));
+      if (request !== cameraRequest) return;
+    }
     canvas.width = viewfinder.videoWidth;
     canvas.height = viewfinder.videoHeight;
-    canvas.getContext('2d').drawImage(viewfinder, 0, 0);
+    const context = canvas.getContext('2d');
+    context.drawImage(viewfinder, 0, 0);
+    context.fillStyle = `rgba(0,0,0,${1 - exposureBrightness()})`;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    document.body.classList.remove('screen-flash');
     const bitmap = await createImageBitmap(canvas);
     if (request !== cameraRequest) {
       bitmap.close();
@@ -227,6 +304,7 @@ shutter.addEventListener('click', async () => {
     report();
   } catch {
     if (request !== cameraRequest) return;
+    document.body.classList.remove('screen-flash');
     shutter.disabled = false;
     report('Não foi possível tirar a foto. Tente novamente.');
   }

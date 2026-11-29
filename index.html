@@ -38,6 +38,11 @@
         </div>
       </div>
       <div id="capture-controls" class="controls capture" hidden>
+        <button id="switch-camera" class="secondary" disabled>Virar câmera</button>
+        <button id="flash-camera" class="secondary" aria-pressed="false" disabled>Flash</button>
+        <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
+          <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
+        </label>
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">

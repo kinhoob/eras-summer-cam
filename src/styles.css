@@ -61,6 +61,11 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 .shutter:not(:disabled):active { transform: translateY(2px) scale(.97); }
 .controls { border-top: 1px solid #ffffff1a; padding-top: 9px; }
 .exports, .capture { display: flex; flex-wrap: wrap; gap: 7px; }
+.capture button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.camera-exposure { flex: 1 1 150px; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-items: center; padding: 4px 7px; font-size: .82rem; }
+.camera-exposure input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
+.camera-exposure output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.screen-flash::after { content: ''; position: fixed; inset: 0; z-index: 100; background: #fff8e7; pointer-events: none; }
 .photo-tools { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 #pan-hint { margin: 0 4px 8px; color: var(--muted); font-size: .82rem; }
 .selector { min-width: 0; border: 0; margin: 0 0 7px; padding: 0; }
