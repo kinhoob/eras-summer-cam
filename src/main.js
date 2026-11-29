@@ -15,12 +15,15 @@ const capture = elements['capture-controls'];
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
+const signaturePosition = elements['signature-position'];
+const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
 const galleryToast = elements['gallery-toast'];
 
 playCameraIntro();
 
 let image;
+let photoDate = '';
 let label = '';
 let showingOriginal = false;
 let stream;
@@ -52,7 +55,11 @@ function report(message = '') {
 }
 
 function photoLayout() {
-  return { turns, mirrored, panX, panY, aspect: aspectOptions.querySelector(':checked').value };
+  return {
+    turns, mirrored, panX, panY, aspect: aspectOptions.querySelector(':checked').value,
+    position: signaturePosition.querySelector(':checked').value,
+    date: signatureDate.checked ? photoDate : '',
+  };
 }
 
 function refreshSelectors() {
@@ -134,6 +141,7 @@ function setImage(bitmap, newLabel) {
   stopCamera();
   image?.close();
   image = bitmap;
+  photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   showingOriginal = false;
   turns = 0;
@@ -278,7 +286,8 @@ editor.addEventListener('change', event => {
   showingOriginal = false;
   render(true);
   if (!image) return;
-  if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)) {
+  if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)
+      || signaturePosition.contains(event.target) || event.target === signatureDate) {
     refreshSelectors();
   }
   queueExport();

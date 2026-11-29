@@ -1,6 +1,5 @@
 import { applyTreatment } from './treatments.js';
 
-const collection = 'COLEÇÃO DE VERÃO';
 const signatureLogos = {};
 
 export async function loadSignature() {
@@ -27,6 +26,7 @@ const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
+  position = 'center', date = '',
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -69,6 +69,10 @@ export function compose(canvas, image, {
 
   if (!original) {
     applyTreatment(context, filter, border, border, width, height);
+    const signatureHalfWidth = Math.min(width * .42, Math.max(unit * .22, 8));
+    const inset = border + signatureHalfWidth;
+    const signatureX = position === 'left' ? inset
+      : position === 'right' ? canvas.width - inset : canvas.width / 2;
     if (design.detail === 'perforations') {
       const slotWidth = border * .39;
       const slotHeight = border * .54;
@@ -88,16 +92,13 @@ export function compose(canvas, image, {
       const band = border * .62;
       const step = Math.max(1, border * .72);
       const footerTop = height + border;
-      const signatureHalfWidth = Math.min(width * .42, Math.max(unit * .22, 8));
-      const left = canvas.width / 2 - signatureHalfWidth;
-      const right = canvas.width / 2 + signatureHalfWidth;
       context.fillStyle = '#287581';
       for (let x = 0; x < canvas.width; x += step * 2) {
         context.fillRect(x, 0, Math.min(step, canvas.width - x), band);
         context.fillRect(x, footerTop, Math.min(step, canvas.width - x), footer);
       }
       context.fillStyle = design.paper;
-      context.fillRect(left, footerTop, right - left, footer);
+      context.fillRect(signatureX - signatureHalfWidth, footerTop, signatureHalfWidth * 2, footer);
     } else if (design.detail === 'terracotta') {
       context.strokeStyle = '#e8ae86';
       context.lineWidth = Math.max(.35, unit * .0017);
@@ -106,9 +107,9 @@ export function compose(canvas, image, {
         context.strokeRect(inset, inset, canvas.width - 2 * inset, canvas.height - 2 * inset);
       }
     }
-    const center = canvas.width / 2;
     const baseline = height + border + footer / 2;
     const size = Math.max(1, unit * .034);
+    const logoCenterY = date ? baseline - size * .56 : baseline;
     context.fillStyle = design.ink;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -116,13 +117,15 @@ export function compose(canvas, image, {
     if (logo) {
       const logoWidth = Math.min(width, unit * .155);
       const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
-      context.drawImage(logo, center - logoWidth / 2, baseline - size * .56 - logoHeight / 2, logoWidth, logoHeight);
+      context.drawImage(logo, signatureX - logoWidth / 2, logoCenterY - logoHeight / 2, logoWidth, logoHeight);
     } else {
       context.font = `bold ${size}px Arial`;
-      context.fillText('ERAS LABEL', center, baseline - size * .56, width);
+      context.fillText('ERAS LABEL', signatureX, logoCenterY, signatureHalfWidth * 2);
     }
-    context.font = `${size * .73}px Arial`;
-    context.fillText(collection, center, baseline + size * .69, width);
+    if (date) {
+      context.font = `${size * .73}px ui-monospace, monospace`;
+      context.fillText(date, signatureX, baseline + size * .69, signatureHalfWidth * 2);
+    }
   }
   return { travelX, travelY };
 }

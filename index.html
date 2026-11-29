@@ -66,6 +66,15 @@
           <legend>Moldura</legend>
           <div class="option-rail frame-rail" id="frame-options"></div>
         </fieldset>
+        <fieldset class="selector">
+          <legend>Assinatura ERAS</legend>
+          <div class="aspect-options" id="signature-position">
+            <label><input type="radio" name="signature-position" value="left"><span>Esquerda</span></label>
+            <label><input type="radio" name="signature-position" value="center" checked><span>Centro</span></label>
+            <label><input type="radio" name="signature-position" value="right"><span>Direita</span></label>
+          </div>
+          <label class="signature-date"><input id="signature-date" type="checkbox"> Mostrar data</label>
+        </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
 
@@ -76,7 +85,7 @@
   </section>
   <section class="collection" id="colecao" aria-labelledby="collection-title">
     <img class="collection-logo" src="/eras-logo-dark.png" width="63" height="15" alt="ERAS Label">
-    <h2 id="collection-title">A coleção de verão</h2>
+    <h2 id="collection-title">A coleção</h2>
     <p>Uma câmera para levar o verão da ERAS para os seus próprios registros.</p>
   </section>
 </main>
