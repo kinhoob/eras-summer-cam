@@ -9,7 +9,7 @@ const profiles = {
   },
   golden: {
     curve: [19, 58, 131, 202, 250], saturation: .88, grain: 17, size: 1.2, vignette: .09,
-    shadows: [-3, 3, 4], highlights: [12, 5, -13], glow: 8,
+    shadows: [-5, 4, 9], highlights: [9, 5, -7], glow: 7, streak: 15,
   },
   mono: {
     curve: [5, 29, 120, 215, 251], saturation: 0, grain: 25, size: 1.65, vignette: .16,
@@ -21,7 +21,7 @@ const profiles = {
   },
   cine: {
     curve: [12, 34, 118, 198, 242], saturation: .76, grain: 22, size: 1.4, vignette: .16,
-    shadows: [-14, 5, 10], highlights: [11, 1, -13], glow: 7,
+    shadows: [-15, 6, 15], highlights: [7, 1, -6], glow: 6, streak: 23,
   },
   toy: {
     curve: [5, 30, 123, 219, 249], saturation: 1.08, grain: 21, size: 1.6, vignette: .31,
@@ -81,6 +81,13 @@ export function applyTreatment(context, name, left, top, width, height) {
   const [hr, hg, hb] = profile.highlights;
   const glow = profile.glow ?? 0;
   const leak = profile.leak ?? 0;
+  const streak = profile.streak ?? 0;
+  const lightBand = Float32Array.from({ length: width }, (_, x) => {
+    const position = x / width;
+    const broad = (position - .74) / .12;
+    const narrow = (position - .31) / .035;
+    return streak * (Math.exp(-broad * broad) + .52 * Math.exp(-narrow * narrow));
+  });
 
   for (let y = 0, i = 0; y < height; y++) {
     const grainY = Math.round(y * grainScale);
@@ -99,9 +106,10 @@ export function applyTreatment(context, name, left, top, width, height) {
       const glowAmount = glow * highlight * light;
       const edgeLight = leak * (1 - x / width) ** 8 * leakY;
       const luminance = tone[input] * vignette + grain + glowAmount * .5;
-      data[i] = luminance + (red - input) * saturation + sr * shadow + hr * highlight + edgeLight + glowAmount;
-      data[i + 1] = luminance + (green - input) * saturation + sg * shadow + hg * highlight + edgeLight * .42;
-      data[i + 2] = luminance + (blue - input) * saturation + sb * shadow + hb * highlight;
+      const haze = lightBand[x] * leakY * (1 - .7 * light);
+      data[i] = luminance + (red - input) * saturation + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65;
+      data[i + 1] = luminance + (green - input) * saturation + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83;
+      data[i + 2] = luminance + (blue - input) * saturation + sb * shadow + hb * highlight + haze * 1.2;
     }
   }
   context.putImageData(pixels, left, top);

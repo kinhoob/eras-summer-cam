@@ -1,0 +1,144 @@
+.device {
+  --shell-radius: 24px 24px 19px 19px;
+  --shell-border: #666451;
+  --shell: linear-gradient(155deg,#4a4838,#2d2b22 56%,#242219);
+  --visor-radius: 9px;
+  --visor-margin: 0px;
+  --visor-padding: 6px;
+  --shutter-light: #ffe0a2;
+  --shutter-mid: #e4a44f;
+  --shutter-dark: #955e2d;
+  border-radius: var(--shell-radius);
+  border-color: var(--shell-border);
+  background: var(--shell);
+  transition: border-radius .35s ease, border-color .3s ease;
+}
+.device[data-camera="digital"] {
+  --shell-radius: 32px 32px 38px 38px;
+  --shell-border: #a7abb0;
+  --shell: linear-gradient(165deg,#c0c5c9 0%,#8c969e 9%,#49535e 34%,#292f36 67%);
+  --visor-radius: 20px;
+  --visor-margin: 2px;
+  --visor-padding: 8px;
+  --shutter-light: #f4f7fb;
+  --shutter-mid: #a8b0ba;
+  --shutter-dark: #505762;
+}
+.device[data-camera="reflex"] {
+  --shell-radius: 7px 7px 18px 18px;
+  --shell-border: #757771;
+  --shell: linear-gradient(#858a82,#333832 44px,transparent 45px), repeating-linear-gradient(125deg,#252822 0 3px,#2a2d26 3px 5px);
+  --visor-radius: 5px;
+  --visor-margin: 15px;
+  --visor-padding: 9px;
+  --shutter-light: #f0eedf;
+  --shutter-mid: #acb0a3;
+  --shutter-dark: #656b5d;
+}
+.device[data-camera="golden"] {
+  --shell-radius: 38px 38px 12px 12px;
+  --shell-border: #b3a486;
+  --shell: linear-gradient(165deg,#9a896a,#675944 28%,#37302a 71%);
+  --visor-radius: 14px 14px 4px 4px;
+  --visor-margin: 6px;
+  --visor-padding: 10px;
+  --shutter-light: #ffe9dc;
+  --shutter-mid: #dc8368;
+  --shutter-dark: #8c473e;
+}
+.device[data-camera="cine"] {
+  --shell-radius: 11px 38px 8px 28px;
+  --shell-border: #886a5a;
+  --shell: repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 5px),linear-gradient(150deg,#714f43,#282321 68%);
+  --visor-radius: 4px 17px 4px 12px;
+  --visor-margin: 8px;
+  --visor-padding: 12px;
+  --shutter-light: #ffb497;
+  --shutter-mid: #be6554;
+  --shutter-dark: #783b32;
+}
+.device[data-camera="toy"] {
+  --shell-radius: 38px 17px 38px 17px;
+  --shell-border: #a17884;
+  --shell: linear-gradient(150deg,#7e5064,#533545 43%,#2c252a 80%);
+  --visor-radius: 20px 7px 20px 7px;
+  --visor-margin: 3px;
+  --shutter-light: #f6eea8;
+  --shutter-mid: #c6bc66;
+  --shutter-dark: #8b7934;
+}
+.device[data-camera="mono"] {
+  --shell-radius: 4px 4px 9px 9px;
+  --shell-border: #93938f;
+  --shell: linear-gradient(#868582,#4f4f4b 46px,#232323 47px,#202020 85%,#3d3d3b);
+  --visor-radius: 3px;
+  --visor-margin: 10px;
+  --visor-padding: 4px;
+  --shutter-light: #f0efed;
+  --shutter-mid: #aaa9a4;
+  --shutter-dark: #575652;
+}
+.device[data-camera="plain"] {
+  --shell-radius: 16px;
+  --shell-border: #454b50;
+  --shell: linear-gradient(145deg,#353a3e,#1c1e20 65%);
+  --visor-radius: 10px;
+  --shutter-light: #fff;
+  --shutter-mid: #cbcfd0;
+  --shutter-dark: #85898e;
+}
+.device .lcd {
+  margin-inline: var(--visor-margin);
+  padding: var(--visor-padding);
+  border-radius: var(--visor-radius);
+  transition: border-radius .35s ease, margin .25s ease, padding .25s ease;
+}
+.device .screen { border-radius: var(--visor-radius); transition: border-radius .35s ease; }
+.device .shutter {
+  background: radial-gradient(circle at 40% 32%, var(--shutter-light), var(--shutter-mid) 58%, var(--shutter-dark) 78%);
+}
+.film-tray {
+  padding: 2px 8px 3px;
+  border: 1px solid #a79a81;
+  border-radius: 10px;
+  background: #ece2cd;
+}
+.film-tray legend {
+  padding: 2px 9px;
+  border: 1px solid #a79a81;
+  border-radius: 20px;
+  background: #ece2cd;
+  color: #342e22;
+}
+.film-tray .option-rail { gap: 5px; padding: 5px 1px 6px; }
+.film-tray .option-tile {
+  flex-basis: 90px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: center;
+}
+.film-tray .option-title { color: #382e20; font: 700 .72rem/1.15 ui-monospace, monospace; }
+.film-tray .option-caption { color: #595044; font-size: .67rem; }
+.film-tray .option-tile:hover { background: #dfd3bc; }
+.film-tray .option-tile:has(input:checked) { border-color: #a86b25; background: #f9ca7a; }
+.film-tray .option-tile:has(input:focus-visible) { outline: 2px solid #684120; }
+.film-tray .option-sample {
+  height: 39px;
+  border: 1px solid #252019;
+  background: var(--pack);
+  box-shadow: inset 0 -4px #242019;
+}
+.film-tray .camera-silhouette { right: 4px; bottom: 6px; }
+[data-film="film"] { --pack: linear-gradient(106deg,#e4ac55 0 30%,#8b4d31 30% 41%,#3d6152 41% 68%,#315044 68%); }
+[data-film="digital"] { --pack: linear-gradient(110deg,#2a4265 0 28%,#9ec2cb 28% 62%,#d2d5b2 62%); }
+[data-film="reflex"] { --pack: linear-gradient(24deg,#343c30 0 44%,#788670 44% 68%,#d5ad69 68%); }
+[data-film="golden"] { --pack: linear-gradient(130deg,#e3caaa 0 32%,#c58370 32% 56%,#e8b067 56% 73%,#7f9d8c 73%); }
+[data-film="cine"] { --pack: repeating-linear-gradient(105deg,#2e454b 0 24px,#cf834e 24px 30px,#963f34 30px 42px); }
+[data-film="toy"] { --pack: conic-gradient(from 45deg at 27% 43%,#a66277 0 90deg,#e0af4c 90deg 180deg,#75885a 180deg 270deg,#633d60 270deg); }
+[data-film="mono"] { --pack: linear-gradient(114deg,#1c1c1c 0 35%,#c2bfb7 35% 56%,#777771 56% 76%,#3e3e3a 76%); }
+[data-film="plain"] { --pack: linear-gradient(150deg,#b4b8b4,#656e72); }
+@media (prefers-reduced-motion: reduce) {
+  .device, .device .lcd, .device .screen { transition: none; }
+}

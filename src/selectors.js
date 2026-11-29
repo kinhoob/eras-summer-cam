@@ -21,13 +21,16 @@ function createRail(container, name, options) {
     const sample = document.createElement('span');
     sample.className = 'option-sample';
     sample.setAttribute('aria-hidden', 'true');
-    const thumbnail = document.createElement('canvas');
-    sample.append(thumbnail);
+    let thumbnail;
     if (silhouette) {
+      label.dataset.film = value;
       const camera = document.createElement('i');
       camera.className = 'camera-silhouette';
       camera.dataset.shape = silhouette;
       sample.append(camera);
+    } else {
+      thumbnail = document.createElement('canvas');
+      sample.append(thumbnail);
     }
     const title = document.createElement('span');
     title.className = 'option-title';
@@ -57,13 +60,7 @@ export function createSelectors(cameraRail, frameRail) {
   return {
     get filter() { return cameraChoices.find(({ input }) => input.checked).input.value; },
     get frame() { return frameChoices.find(({ input }) => input.checked).input.value; },
-    refresh(image, newPhoto, layout) {
-      if (newPhoto) {
-        for (const { input, thumbnail } of cameraChoices) {
-          const { turns, mirrored } = layout;
-          compose(thumbnail, image, { filter: input.value, frame: 'ivory', turns, mirrored, maxEdge: 112 });
-        }
-      }
+    refresh(image, layout) {
       for (const { input, thumbnail } of frameChoices) {
         compose(thumbnail, image, { filter: this.filter, frame: input.value, ...layout, maxEdge: 90 });
       }

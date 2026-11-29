@@ -1,4 +1,5 @@
 import './styles.css';
+import './camera-skins.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
@@ -42,7 +43,7 @@ const panHint = elements['pan-hint'];
 const signatureReady = loadSignature().catch(() => {}).then(() => {
   if (!image || !viewfinder.hidden) return;
   render();
-  refreshSelectors(true);
+  refreshSelectors();
 });
 
 function report(message = '') {
@@ -53,8 +54,8 @@ function photoLayout() {
   return { turns, mirrored, panX, panY, aspect: aspectOptions.querySelector(':checked').value };
 }
 
-function refreshSelectors(newPhoto) {
-  selectors.refresh(image, newPhoto, photoLayout());
+function refreshSelectors() {
+  selectors.refresh(image, photoLayout());
 }
 
 function render(animate = false) {
@@ -141,7 +142,7 @@ function setImage(bitmap, newLabel) {
   rotate.disabled = mirror.disabled = false;
   compare.disabled = false;
   render(newLabel !== 'Foto de demonstração');
-  refreshSelectors(true);
+  refreshSelectors();
   queueExport();
 }
 
@@ -263,12 +264,20 @@ file.addEventListener('change', () => {
 });
 
 editor.addEventListener('change', event => {
+  if (cameraRail.contains(event.target)) {
+    const device = elements.device;
+    device.dataset.camera = selectors.filter;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      screen.animate([{ opacity: .65, scale: '.985' }, { opacity: 1, scale: '1' }],
+        { duration: 240, easing: 'ease-out' });
+    }
+  }
   if (aspectOptions.contains(event.target)) panX = panY = .5;
   showingOriginal = false;
   render(true);
   if (!image) return;
   if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)) {
-    refreshSelectors(false);
+    refreshSelectors();
   }
   queueExport();
 });
@@ -283,7 +292,7 @@ rotate.addEventListener('click', () => {
   panX = panY = .5;
   showingOriginal = false;
   render(true);
-  refreshSelectors(true);
+  refreshSelectors();
   queueExport();
 });
 
@@ -293,7 +302,7 @@ mirror.addEventListener('click', () => {
   mirror.setAttribute('aria-pressed', String(mirrored));
   showingOriginal = false;
   render(true);
-  refreshSelectors(true);
+  refreshSelectors();
   queueExport();
 });
 
@@ -337,7 +346,7 @@ photo.addEventListener('lostpointercapture', event => {
     dragFrame = undefined;
     render();
   }
-  refreshSelectors(false);
+  refreshSelectors();
   queueExport();
 });
 
@@ -350,7 +359,7 @@ photo.addEventListener('keydown', event => {
   if (x) panX = clampPan(panX + x * .06);
   if (y) panY = clampPan(panY + y * .06);
   render();
-  refreshSelectors(false);
+  refreshSelectors();
   queueExport();
 });
 
