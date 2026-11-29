@@ -14,13 +14,7 @@ const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
-const topExports = elements['top-exports'];
-const topIcons = save.parentElement.cloneNode(true);
-const [topSave, topShare] = topIcons.querySelectorAll('button');
-topSave.id = 'save-top';
-topShare.id = 'share-top';
-topExports.append(topIcons);
-const exportButtons = [save, share, topSave, topShare];
+const galleryToast = elements['gallery-toast'];
 
 playCameraIntro();
 
@@ -41,6 +35,8 @@ let panY = .5;
 let travel;
 let drag;
 let dragFrame;
+let galleryToastTimer;
+let shutterMotion;
 const panHint = elements['pan-hint'];
 
 const signatureReady = loadSignature().catch(() => {}).then(() => {
@@ -92,7 +88,7 @@ function invalidateExport() {
   const request = ++exportRequest;
   clearTimeout(exportTimer);
   result = null;
-  exportButtons.forEach(button => { button.disabled = true; });
+  save.disabled = share.disabled = true;
   return request;
 }
 
@@ -110,7 +106,7 @@ function queueExport() {
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
       result = encoded;
-      exportButtons.forEach(button => { button.disabled = false; });
+      save.disabled = share.disabled = false;
     } catch {
       if (request === exportRequest) report('Não foi possível preparar a foto para salvar.');
     } finally {
@@ -126,7 +122,6 @@ function stopCamera() {
   viewfinder.srcObject = null;
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
-  topExports.classList.remove('is-capturing');
   shutter.disabled = false;
   shutterLabel.textContent = 'Abrir câmera';
   mode.textContent = label || 'Prévia';
@@ -165,7 +160,6 @@ async function openCamera() {
   shutterLabel.textContent = 'Tirar foto';
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
-  topExports.classList.add('is-capturing');
   viewfinder.hidden = capture.hidden = false;
   report('Aguardando acesso à câmera.');
   revealScreen();
@@ -193,6 +187,13 @@ async function openCamera() {
 }
 
 shutter.addEventListener('click', async () => {
+  const animateShutter = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (animateShutter) {
+    shutterMotion?.cancel();
+    shutterMotion = shutter.animate([
+      { scale: '1' }, { scale: '.84', offset: .34 }, { scale: '1.06', offset: .72 }, { scale: '1' },
+    ], { duration: 270, easing: 'ease-out' });
+  }
   if (viewfinder.hidden) {
     await openCamera();
     return;
@@ -211,6 +212,7 @@ shutter.addEventListener('click', async () => {
     }
     photoRequest++;
     setImage(bitmap, 'Foto capturada');
+    if (animateShutter) screen.animate([{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], 210);
     report();
   } catch {
     if (request !== cameraRequest) return;
@@ -237,7 +239,11 @@ async function loadPhoto(source, newLabel, isDemo = false) {
     }
     setImage(bitmap, newLabel);
     report();
-    if (!isDemo) revealScreen();
+    if (!isDemo) {
+      galleryToast.textContent = 'Foto da galeria pronta para editar';
+      galleryToastTimer = setTimeout(() => { galleryToast.textContent = ''; }, 3200);
+      revealScreen();
+    }
   } catch {
     if (request === photoRequest) report(isDemo
       ? 'Escolha uma foto para começar.'
@@ -249,6 +255,8 @@ file.addEventListener('change', () => {
   const selected = file.files[0];
   file.value = '';
   if (!selected) return;
+  clearTimeout(galleryToastTimer);
+  galleryToast.textContent = '';
   stopCamera();
   report('Abrindo foto…');
   loadPhoto(selected, 'Foto da galeria');
@@ -374,8 +382,8 @@ async function sharePhoto() {
   report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
 }
 
-for (const button of [save, topSave]) button.addEventListener('click', savePhoto);
-for (const button of [share, topShare]) button.addEventListener('click', sharePhoto);
+save.addEventListener('click', savePhoto);
+share.addEventListener('click', sharePhoto);
 
 loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
   if (!response.ok) throw new Error('Foto de demonstração indisponível');
