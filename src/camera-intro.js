@@ -13,7 +13,7 @@ export function playCameraIntro() {
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   if (preference.matches || location.hash) return;
 
-  const device = document.querySelector('.device');
+  const device = document.querySelector('.camera-body');
   const reveal = document.querySelectorAll('.masthead, .source-actions, #edit-controls, .collection');
   const width = device.getBoundingClientRect().width;
   const camera = new Object3D();

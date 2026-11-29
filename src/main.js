@@ -1,5 +1,6 @@
 import './styles.css';
 import './camera-skins.css';
+import './camera-body.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
@@ -267,6 +268,7 @@ editor.addEventListener('change', event => {
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;
+    elements['camera-model'].textContent = selectors.cameraName;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       screen.animate([{ opacity: .65, scale: '.985' }, { opacity: 1, scale: '1' }],
         { duration: 240, easing: 'ease-out' });

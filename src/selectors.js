@@ -43,7 +43,7 @@ function createRail(container, name, options) {
       label.append(caption);
     }
     group.append(label);
-    return { input, thumbnail };
+    return { input, thumbnail, text };
   });
   container.replaceChildren(group);
   return choices;
@@ -59,6 +59,7 @@ export function createSelectors(cameraRail, frameRail) {
 
   return {
     get filter() { return cameraChoices.find(({ input }) => input.checked).input.value; },
+    get cameraName() { return cameraChoices.find(({ input }) => input.checked).text; },
     get frame() { return frameChoices.find(({ input }) => input.checked).input.value; },
     refresh(image, layout) {
       for (const { input, thumbnail } of frameChoices) {
