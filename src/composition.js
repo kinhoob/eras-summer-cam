@@ -1,4 +1,5 @@
 import { applyTreatment } from './treatments.js';
+import { drawDateStamp } from './date-stamp.js';
 
 const signatureLogos = {};
 
@@ -69,6 +70,7 @@ export function compose(canvas, image, {
 
   if (!original) {
     applyTreatment(context, filter, border, border, width, height);
+    if (date) drawDateStamp(context, date, border, border, width, height);
     const signatureHalfWidth = Math.min(width * .42, Math.max(unit * .22, 8));
     const inset = border + signatureHalfWidth;
     const signatureX = position === 'left' ? inset
@@ -109,7 +111,6 @@ export function compose(canvas, image, {
     }
     const baseline = height + border + footer / 2;
     const size = Math.max(1, unit * .034);
-    const logoCenterY = date ? baseline - size * .56 : baseline;
     context.fillStyle = design.ink;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -117,14 +118,10 @@ export function compose(canvas, image, {
     if (logo) {
       const logoWidth = Math.min(width, unit * .155);
       const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
-      context.drawImage(logo, signatureX - logoWidth / 2, logoCenterY - logoHeight / 2, logoWidth, logoHeight);
+      context.drawImage(logo, signatureX - logoWidth / 2, baseline - logoHeight / 2, logoWidth, logoHeight);
     } else {
       context.font = `bold ${size}px Arial`;
-      context.fillText('ERAS LABEL', signatureX, logoCenterY, signatureHalfWidth * 2);
-    }
-    if (date) {
-      context.font = `${size * .73}px ui-monospace, monospace`;
-      context.fillText(date, signatureX, baseline + size * .69, signatureHalfWidth * 2);
+      context.fillText('ERAS LABEL', signatureX, baseline, signatureHalfWidth * 2);
     }
   }
   return { travelX, travelY };
