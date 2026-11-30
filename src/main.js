@@ -24,6 +24,7 @@ const liveFilter = elements['live-filter'];
 const zoomInput = elements['photo-zoom'];
 const zoomTools = elements['zoom-tools'];
 const booth = elements.booth;
+const boothAfter = elements['booth-after'];
 for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
@@ -42,6 +43,7 @@ let showingOriginal = false;
 let stream;
 let facingMode = 'environment';
 let flashMode = 'off';
+let boothSeed;
 let liveFrame;
 let liveSwipe;
 let zoom = 1;
@@ -164,6 +166,7 @@ function releaseCamera() {
 function stopCamera() {
   cameraRequest++;
   releaseCamera();
+  boothSeed = undefined;
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
   shutter.disabled = false;
@@ -179,6 +182,7 @@ function setImage(bitmap, newLabel) {
   image = bitmap;
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
+  boothAfter.hidden = newLabel !== 'Foto capturada';
   showingOriginal = false;
   turns = 0;
   mirrored = false;
@@ -300,6 +304,12 @@ booth.addEventListener('click', () => {
   shutterLabel.textContent = enabled ? 'Fazer tira de fotos' : 'Tirar foto';
 });
 
+boothAfter.addEventListener('click', () => {
+  if (!image || label !== 'Foto capturada') return;
+  boothSeed = image;
+  openCamera();
+});
+
 async function openCamera(requestedFacing = facingMode, switching = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
     report('Câmera indisponível neste endereço ou navegador. Escolha uma foto da galeria.');
@@ -310,7 +320,8 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   const previousFacing = facingMode;
   releaseCamera();
   shutter.disabled = true;
-  shutterLabel.textContent = booth.getAttribute('aria-pressed') === 'true' ? 'Fazer tira de fotos' : 'Tirar foto';
+  shutterLabel.textContent = boothSeed ? 'Tirar mais 2 fotos'
+    : booth.getAttribute('aria-pressed') === 'true' ? 'Fazer tira de fotos' : 'Tirar foto';
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
   viewfinder.hidden = capture.hidden = false;
@@ -335,9 +346,10 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     if (request !== cameraRequest) return;
     facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
     shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
-    booth.disabled = liveFilter.disabled = exposure.disabled = false;
+    booth.disabled = Boolean(boothSeed);
+    liveFilter.disabled = exposure.disabled = false;
     startLivePreview(request);
-    report();
+    report(boothSeed ? 'A primeira foto já está na tira. Toque no disparador para tirar mais duas.' : '');
   } catch {
     if (request !== cameraRequest) return;
     if (switching) {
@@ -421,13 +433,13 @@ shutter.addEventListener('click', async () => {
     return;
   }
   const request = cameraRequest;
-  const stripMode = booth.getAttribute('aria-pressed') === 'true';
+  const stripMode = Boolean(boothSeed) || booth.getAttribute('aria-pressed') === 'true';
   const controls = [shutter, switchCamera, flashCamera, exposure, booth, liveFilter];
   controls.forEach(control => { control.disabled = true; });
   try {
-    const photos = [];
+    const photos = boothSeed ? [boothSeed] : [];
     const count = stripMode ? 3 : 1;
-    for (let index = 0; index < count; index++) {
+    for (let index = photos.length; index < count; index++) {
       if (stripMode) {
         report(`Prepare-se para a foto ${index + 1} de 3.`);
         await wait(1300);
@@ -452,6 +464,7 @@ shutter.addEventListener('click', async () => {
     if (request !== cameraRequest) return;
     document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
+    booth.disabled = Boolean(boothSeed);
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });
