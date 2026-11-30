@@ -73,6 +73,9 @@ export function compose(canvas, image, {
     const inset = border + signatureHalfWidth;
     const signatureX = position === 'left' ? inset
       : position === 'right' ? canvas.width - inset : canvas.width / 2;
+    const repeated = position === 'repeat';
+    const markCount = repeated && width >= 10 ? 5 : 1;
+    const markSpacing = width / markCount;
     if (design.detail === 'perforations') {
       const slotWidth = border * .39;
       const slotHeight = border * .54;
@@ -98,7 +101,8 @@ export function compose(canvas, image, {
         context.fillRect(x, footerTop, Math.min(step, canvas.width - x), footer);
       }
       context.fillStyle = design.paper;
-      context.fillRect(signatureX - signatureHalfWidth, footerTop, signatureHalfWidth * 2, footer);
+      const backingWidth = repeated ? width : signatureHalfWidth * 2;
+      context.fillRect(signatureX - backingWidth / 2, footerTop, backingWidth, footer);
     } else if (design.detail === 'terracotta') {
       context.strokeStyle = '#e8ae86';
       context.lineWidth = Math.max(.35, unit * .0017);
@@ -114,13 +118,16 @@ export function compose(canvas, image, {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     const logo = signatureLogos[design.dark ? 'light' : 'dark'];
-    if (logo) {
-      const logoWidth = Math.min(width, unit * .155);
-      const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
-      context.drawImage(logo, signatureX - logoWidth / 2, logoCenterY - logoHeight / 2, logoWidth, logoHeight);
-    } else {
-      context.font = `bold ${size}px Arial`;
-      context.fillText('ERAS LABEL', signatureX, logoCenterY, signatureHalfWidth * 2);
+    const markWidth = Math.min(repeated ? markSpacing * .6 : width, unit * .155);
+    for (let mark = 0; mark < markCount; mark++) {
+      const x = markCount === 1 ? signatureX : border + (mark + .5) * markSpacing;
+      if (logo) {
+        const logoHeight = markWidth * logo.naturalHeight / logo.naturalWidth;
+        context.drawImage(logo, x - markWidth / 2, logoCenterY - logoHeight / 2, markWidth, logoHeight);
+      } else {
+        context.font = `bold ${size}px Arial`;
+        context.fillText('ERAS LABEL', x, logoCenterY, repeated ? markWidth : signatureHalfWidth * 2);
+      }
     }
     if (date) {
       context.font = `${size * .73}px ui-monospace, monospace`;
