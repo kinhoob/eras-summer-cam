@@ -94,14 +94,15 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 #pan-hint { margin: 0 4px 8px; color: var(--muted); font-size: .82rem; }
 .selector { min-width: 0; border: 0; margin: 0 0 7px; padding: 0; }
 .selector legend { padding: 0; color: #e9d4a9; font: 600 .875rem/1.4 Arial, sans-serif; }
-.aspect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 3px 7px; }
+.aspect-options { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 3px 3px; }
 .aspect-options label { position: relative; min-width: 0; cursor: pointer; }
 .aspect-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.aspect-options label > span { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 2px 5px; min-height: 44px; padding: 3px; border: 1px solid #535448; border-radius: 8px; background: #191a16; font-size: .825rem; font-weight: 700; }
-.aspect-options small { color: var(--muted); font-size: .72rem; }
-.aspect-options input:checked + span { border-color: var(--accent); color: var(--accent); background: #302719; }
+.aspect-options label > span { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 6px; color: var(--muted); font-size: .825rem; font-weight: 650; }
+.aspect-options input:checked + span { color: var(--accent); }
+#aspect-options input:checked + span { background: #ffffff0a; }
+#signature-position input:checked + span { text-decoration: underline; text-underline-offset: 5px; }
 .aspect-options input:focus-visible + span { outline: 2px solid #fff1cf; outline-offset: 1px; }
-.signature-date { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin: 0 3px; padding: 6px 10px; border: 1px solid #535448; border-radius: 9px; background: #191a16; cursor: pointer; font-size: .875rem; font-weight: 650; }
+.signature-date { position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin: 0 3px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: .825rem; font-weight: 650; }
 .signature-date input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .signature-switch { position: relative; flex: 0 0 42px; height: 24px; border: 1px solid #77705e; border-radius: 999px; background: #272921; box-shadow: inset 0 2px 4px #0007; transition: background .22s, border-color .22s; }
 .signature-switch::before { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 16px; border-radius: 50%; background: #eee3cf; box-shadow: 0 1px 3px #0006; transition: transform .24s cubic-bezier(.2,.8,.25,1.1); }
@@ -109,9 +110,10 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 .signature-date input:checked ~ .signature-switch::before { transform: translateX(18px); background: #fff0cf; }
 .signature-date:has(input:focus-visible) { outline: 2px solid #fff1cf; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .signature-switch,.signature-switch::before { transition: none; } }
-.aspect-icon { display: inline-block; border: 1px solid currentColor; border-radius: 2px; }
-.aspect-icon.portrait { width: 8px; height: 14px; }
-.aspect-icon.landscape { width: 14px; height: 8px; }
+.aspect-icon { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
+.aspect-icon.native { width: 18px; height: 18px; border-style: dashed; }
+.aspect-icon.portrait { width: 12px; height: 21px; }
+.aspect-icon.landscape { width: 21px; height: 12px; }
 .option-rail { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 4px 3px 7px; }
 .option-rail::-webkit-scrollbar { display: none; }
 .option-tile { position: relative; flex: 0 0 113px; min-width: 0; display: grid; align-content: start; gap: 4px; padding: 5px; border-radius: 8px; border: 1px solid #535448; background: #191a16; scroll-snap-align: start; cursor: pointer; transition: border-color .18s, background-color .18s; }
