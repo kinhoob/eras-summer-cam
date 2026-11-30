@@ -29,7 +29,6 @@ for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
-const signaturePosition = elements['signature-position'];
 const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
 const galleryToast = elements['gallery-toast'];
@@ -80,7 +79,6 @@ function report(message = '') {
 function photoLayout() {
   return {
     turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
-    position: signaturePosition.querySelector(':checked').value,
     date: signatureDate.checked ? photoDate : '',
   };
 }
@@ -532,7 +530,7 @@ editor.addEventListener('change', event => {
   render(true);
   if (!image) return;
   if (cameraRail.contains(event.target) || aspectOptions.contains(event.target)
-      || signaturePosition.contains(event.target) || event.target === signatureDate) {
+      || event.target === signatureDate) {
     refreshSelectors();
   }
   queueExport();

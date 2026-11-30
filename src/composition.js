@@ -27,7 +27,7 @@ const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
-  position = 'center', date = '', zoom = 1,
+  date = '', zoom = 1,
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -71,10 +71,7 @@ export function compose(canvas, image, {
   if (!original) {
     applyTreatment(context, filter, border, border, width, height);
     if (date) drawDateStamp(context, date, border, border, width, height);
-    const signatureHalfWidth = Math.min(width * .42, Math.max(unit * .22, 8));
-    const inset = border + signatureHalfWidth;
-    const signatureX = position === 'left' ? inset
-      : position === 'right' ? canvas.width - inset : canvas.width / 2;
+    const footerTop = height + border;
     if (design.detail === 'perforations') {
       const slotWidth = border * .39;
       const slotHeight = border * .54;
@@ -93,14 +90,13 @@ export function compose(canvas, image, {
     } else if (design.detail === 'awning') {
       const band = border * .62;
       const step = Math.max(1, border * .72);
-      const footerTop = height + border;
       context.fillStyle = '#287581';
       for (let x = 0; x < canvas.width; x += step * 2) {
         context.fillRect(x, 0, Math.min(step, canvas.width - x), band);
         context.fillRect(x, footerTop, Math.min(step, canvas.width - x), footer);
       }
       context.fillStyle = design.paper;
-      context.fillRect(signatureX - signatureHalfWidth, footerTop, signatureHalfWidth * 2, footer);
+      context.fillRect(border, footerTop, width, footer * .84);
     } else if (design.detail === 'terracotta') {
       context.strokeStyle = '#e8ae86';
       context.lineWidth = Math.max(.35, unit * .0017);
@@ -109,20 +105,28 @@ export function compose(canvas, image, {
         context.strokeRect(inset, inset, canvas.width - 2 * inset, canvas.height - 2 * inset);
       }
     }
-    const baseline = height + border + footer / 2;
-    const size = Math.max(1, unit * .034);
+    const inset = Math.min(width * .08, unit * .04);
+    const left = border + inset;
+    const right = border + width - inset;
+    const logoCenter = footerTop + footer * .32;
+    const size = Math.max(1, Math.min(unit * .034, footer * .22));
     context.fillStyle = design.ink;
-    context.textAlign = 'center';
+    context.textAlign = 'left';
     context.textBaseline = 'middle';
     const logo = signatureLogos[design.dark ? 'light' : 'dark'];
     if (logo) {
-      const logoWidth = Math.min(width, unit * .155);
+      const logoWidth = Math.min(width * .3, unit * .17);
       const logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth;
-      context.drawImage(logo, signatureX - logoWidth / 2, baseline - logoHeight / 2, logoWidth, logoHeight);
+      context.drawImage(logo, left, logoCenter - logoHeight / 2, logoWidth, logoHeight);
     } else {
       context.font = `bold ${size}px Arial`;
-      context.fillText('ERAS LABEL', signatureX, baseline, signatureHalfWidth * 2);
+      context.fillText('ERAS', left, logoCenter, width * .3);
     }
+    context.font = `italic ${size * .83}px Georgia, serif`;
+    context.fillText('est. 2025', left, footerTop + footer * .65, width * .34);
+    context.font = `600 ${size}px ui-monospace, monospace`;
+    context.textAlign = 'right';
+    context.fillText("SUMMER ERAS 27'", right, footerTop + footer * .52, width * .55);
   }
   return { travelX, travelY };
 }

@@ -101,7 +101,6 @@ button:not(:disabled):hover { filter: brightness(1.16); }
 .aspect-options label > span { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 6px; color: var(--muted); font-size: .825rem; font-weight: 650; }
 .aspect-options input:checked + span { color: var(--accent); }
 #aspect-options input:checked + span { background: #ffffff0a; }
-#signature-position input:checked + span { text-decoration: underline; text-underline-offset: 5px; }
 .aspect-options input:focus-visible + span { outline: 2px solid #fff1cf; outline-offset: 1px; }
 .proportion-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .signature-date { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 4px 4px 4px 2px; border-radius: 6px; cursor: pointer; font-size: .825rem; font-weight: 650; }
