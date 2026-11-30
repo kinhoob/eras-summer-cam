@@ -65,7 +65,10 @@ function addNavigation(rail, choices) {
     nav.append(button);
     return button;
   });
-  rail.before(nav);
+  const row = document.createElement('div');
+  row.className = 'rail-row';
+  rail.before(row);
+  row.append(rail, nav);
 
   function updateSelection(center) {
     const index = choices.findIndex(({ input }) => input.checked);
