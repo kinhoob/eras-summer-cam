@@ -24,9 +24,26 @@ export const frames = [
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));
 const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
+export function signaturePattern(seed) {
+  let state = seed;
+  function random() {
+    state = (state + 0x6D2B79F5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 0x100000000;
+  }
+  const count = 4 + Math.floor(random() * 4);
+  return Array.from({ length: count }, () => ({
+    x: .33 + random() * .34,
+    y: (random() - .5) * .16,
+    scale: .73 + random() * .35,
+    angle: (random() - .5) * .46,
+  }));
+}
+
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
-  position = 'center', date = '', zoom = 1,
+  position = 'center', date = '', zoom = 1, signatureSeed = 0,
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -74,8 +91,10 @@ export function compose(canvas, image, {
     const signatureX = position === 'left' ? inset
       : position === 'right' ? canvas.width - inset : canvas.width / 2;
     const repeated = position === 'repeat';
-    const markCount = repeated && width >= 10 ? 5 : 1;
-    const markSpacing = width / markCount;
+    const pattern = repeated && width >= 10 ? signaturePattern(signatureSeed) : [
+      { x: .5, y: 0, scale: 1, angle: 0 },
+    ];
+    const markSpacing = width / pattern.length;
     if (design.detail === 'perforations') {
       const slotWidth = border * .39;
       const slotHeight = border * .54;
@@ -118,16 +137,21 @@ export function compose(canvas, image, {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     const logo = signatureLogos[design.dark ? 'light' : 'dark'];
-    const markWidth = Math.min(repeated ? markSpacing * .6 : width, unit * .155);
-    for (let mark = 0; mark < markCount; mark++) {
-      const x = markCount === 1 ? signatureX : border + (mark + .5) * markSpacing;
+    const baseWidth = Math.min(repeated ? markSpacing * .56 : width, unit * .155);
+    for (const [index, mark] of pattern.entries()) {
+      const x = pattern.length === 1 ? signatureX : border + (index + mark.x) * markSpacing;
+      const markWidth = baseWidth * mark.scale;
+      context.save();
+      context.translate(x, logoCenterY + mark.y * footer);
+      if (mark.angle) context.rotate(mark.angle);
       if (logo) {
         const logoHeight = markWidth * logo.naturalHeight / logo.naturalWidth;
-        context.drawImage(logo, x - markWidth / 2, logoCenterY - logoHeight / 2, markWidth, logoHeight);
+        context.drawImage(logo, -markWidth / 2, -logoHeight / 2, markWidth, logoHeight);
       } else {
         context.font = `bold ${size}px Arial`;
-        context.fillText('ERAS LABEL', x, logoCenterY, repeated ? markWidth : signatureHalfWidth * 2);
+        context.fillText('ERAS LABEL', 0, 0, repeated ? markWidth : signatureHalfWidth * 2);
       }
+      context.restore();
     }
     if (date) {
       context.font = `${size * .73}px ui-monospace, monospace`;

@@ -30,6 +30,7 @@ const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
 const signaturePosition = elements['signature-position'];
+const shuffleSignature = elements['shuffle-signature'];
 const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
 const galleryToast = elements['gallery-toast'];
@@ -38,6 +39,7 @@ playCameraIntro();
 
 let image;
 let photoDate = '';
+let signatureSeed = Math.floor(Math.random() * 0x100000000);
 let label = '';
 let showingOriginal = false;
 let stream;
@@ -81,6 +83,7 @@ function photoLayout() {
   return {
     turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
     position: signaturePosition.querySelector(':checked').value,
+    signatureSeed,
     date: signatureDate.checked ? photoDate : '',
   };
 }
@@ -92,6 +95,7 @@ function refreshSelectors() {
 function render(animate = false) {
   if (!image) return;
   const layout = photoLayout();
+  shuffleSignature.hidden = layout.position !== 'repeat';
   travel = compose(photo, image, {
     filter: selectors.filter, frame: selectors.frame,
     ...(showingOriginal ? {} : layout),
@@ -181,6 +185,7 @@ function setImage(bitmap, newLabel) {
   image?.close?.();
   image = bitmap;
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
+  signatureSeed = Math.floor(Math.random() * 0x100000000);
   label = newLabel;
   boothAfter.hidden = newLabel !== 'Foto capturada';
   showingOriginal = false;
@@ -541,6 +546,15 @@ editor.addEventListener('change', event => {
 compare.addEventListener('click', () => {
   showingOriginal = !showingOriginal;
   render();
+});
+
+shuffleSignature.addEventListener('click', () => {
+  if (!image) return;
+  signatureSeed = (signatureSeed + 1) >>> 0;
+  showingOriginal = false;
+  render(true);
+  refreshSelectors();
+  queueExport();
 });
 
 rotate.addEventListener('click', () => {
