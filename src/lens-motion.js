@@ -10,22 +10,23 @@ export function irisShape(width, height, opening) {
   return `polygon(evenodd, ${[...outline, ...aperture, aperture[0]].join(', ')})`;
 }
 
-export const lensDuration = 400;
+export const lensDuration = 670;
 
-export function blinkLens(visor, delay) {
-  const width = visor.clientWidth;
-  const height = visor.clientHeight;
+export function blinkLens() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
   const blades = document.createElement('div');
   blades.className = 'lens-blades';
   blades.setAttribute('aria-hidden', 'true');
-  visor.append(blades);
+  document.body.append(blades);
   const animation = blades.animate([
-    { opening: 1, offset: 0, easing: 'ease-in' },
-    { opening: 0, offset: .33 },
-    { opening: 0, offset: .43, easing: 'cubic-bezier(.22,.7,.26,1)' },
+    { opening: .12, offset: 0, easing: 'ease-out' },
+    { opening: .42, offset: .24, easing: 'ease-in' },
+    { opening: 0, offset: .41 },
+    { opening: 0, offset: .47, easing: 'cubic-bezier(.22,.7,.26,1)' },
     { opening: 1, offset: 1 },
   ].map(({ opening, ...frame }) => ({ ...frame, clipPath: irisShape(width, height, opening) })),
-  { delay, duration: lensDuration, fill: 'both' });
+  { duration: lensDuration, fill: 'both' });
   animation.finished.then(() => blades.remove(), () => blades.remove());
   return animation;
 }
