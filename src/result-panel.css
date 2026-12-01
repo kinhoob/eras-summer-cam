@@ -214,3 +214,31 @@ body:has(#video-result:not([hidden])) .studio {
   text-align: center;
   font-size: .78rem;
 }
+
+.polaroid-overlay {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+}
+.polaroid-overlay .camera-paper {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}
+body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) .studio {
+  width: min(100% - 24px, 650px);
+  padding-top: 16px;
+}
+body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) .result-viewport {
+  height: min(66svh, 620px);
+}
+.result-header { margin: 0; }
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.story-actions #retake { white-space: nowrap; }
+.story-actions #story-status { flex-basis: 100%; }

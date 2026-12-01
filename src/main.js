@@ -292,8 +292,9 @@ async function revealPolaroid() {
   printTray.hidden = false;
   cameraBody.inert = true;
   elements.device.classList.add('is-printing');
-  printTray.scrollIntoView({ block: 'nearest' });
-  const motion = print.animate([
+  printTray.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  let overlay;
+  let motion = print.animate([
     { offset: 0, translate: '0 -100%', filter: 'brightness(1.16) saturate(.35)' },
     { offset: .18, translate: '0 -82%' },
     { offset: .27, translate: '0 -82%' },
@@ -301,13 +302,42 @@ async function revealPolaroid() {
     { offset: .57, translate: '0 -42%' },
     { offset: .82, translate: '0 0', filter: 'brightness(1.06) saturate(.8)' },
     { offset: 1, translate: '0 0', filter: 'none' },
-  ], { duration: 1880, easing: 'ease-in-out', fill: 'both' });
+  ], { duration: 1470, easing: 'ease-in-out', fill: 'both' });
   revealMotion = motion;
   try {
     await motion.finished;
+    if (printedImage !== image || !viewfinder.hidden) return;
+    const bounds = print.getBoundingClientRect();
+    if (bounds.width && bounds.height) {
+      overlay = document.createElement('div');
+      overlay.className = 'polaroid-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.append(overlay);
+      overlay.append(print);
+      Object.assign(print.style, {
+        width: bounds.width + 'px', height: bounds.height + 'px',
+        left: bounds.left + 'px', top: bounds.top + 'px',
+      });
+      motion.cancel();
+      const viewport = document.documentElement;
+      const availableHeight = Math.min(viewport.clientHeight * .66, 620);
+      const availableWidth = Math.min(viewport.clientWidth - 24, 650);
+      const scale = Math.min(availableWidth / bounds.width, availableHeight / bounds.height);
+      const x = (viewport.clientWidth - bounds.width) / 2 - bounds.left;
+      const y = 16 + (availableHeight - bounds.height) / 2 - bounds.top;
+      overlay.animate([{ backgroundColor: 'transparent' }, { backgroundColor: '#111210' }],
+        { duration: 560, fill: 'both' });
+      motion = print.animate([
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')' },
+      ], { duration: 560, easing: 'cubic-bezier(.2,.74,.22,1)', fill: 'both' });
+      revealMotion = motion;
+      await motion.finished;
+    }
   } catch {
     return;
   } finally {
+    overlay?.remove();
     if (revealMotion === motion) {
       revealMotion = undefined;
       printTray.hidden = true;
