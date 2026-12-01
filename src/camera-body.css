@@ -238,3 +238,102 @@
 [data-film="midnight"] { --pack: linear-gradient(130deg,#12263c 25%,#3f9fae 58%,#1b293d 60%); }
 [data-film="redscale"] { --pack: linear-gradient(115deg,#652a22 32%,#be6239 32% 68%,#e6a754 68%); }
 [data-film="infrared"] { --pack: linear-gradient(114deg,#6a467b 25%,#d181a5 26% 53%,#85a792 54%); }
+
+/* Camera hardware surrounds the LCD and stays outside the photo canvas. */
+.camera-body {
+  margin-top: 10px;
+}
+.camera-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -10px;
+  right: var(--dial-offset, 15%);
+  width: var(--dial-width, 58px);
+  height: 16px;
+  border: 1px solid #0b0c0b;
+  border-radius: 7px 7px 2px 2px;
+  background: repeating-linear-gradient(90deg,#0007 0 2px,transparent 2px 4px),linear-gradient(#93938a,#32332e);
+}
+.device .camera-body {
+  isolation: isolate;
+}
+.device .camera-back {
+  grid-template-columns: minmax(0,1fr) minmax(58px,var(--grip-width));
+}
+.device[data-camera="golden"] .camera-back {
+  grid-template-columns: minmax(58px,var(--grip-width)) minmax(0,1fr);
+}
+.device #camera-viewport { padding: 0; }
+#camera-viewport #viewfinder, #camera-viewport #live-photo { object-fit: cover; }
+.camera-grip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 5px 28px;
+}
+.camera-thumbwheel {
+  flex: none;
+  width: min(100%, var(--wheel-size, 46px));
+  aspect-ratio: var(--wheel-shape, 1);
+  border: 2px solid #151611;
+  border-radius: var(--wheel-radius, 50%);
+  background:
+    radial-gradient(circle, #31332e 0 27%, #10110f 28% 32%, transparent 33%),
+    repeating-conic-gradient(from 10deg,#ffffff19 0 7deg, #08090544 7deg 12deg),
+    conic-gradient(from 45deg,var(--shutter-dark),var(--shutter-light),var(--shutter-dark),var(--shutter-mid),var(--shutter-dark));
+  box-shadow: 0 2px 2px #0008, inset 0 0 0 1px #fff6;
+}
+.camera-keys {
+  display: grid;
+  gap: 7px;
+  margin: auto 0;
+}
+.camera-keys .icon-button, .camera-body .gallery {
+  border-radius: var(--key-radius, 50%);
+  border-color: #131611;
+  background: linear-gradient(#4e5148,#20221d 50%,#10110f);
+  box-shadow: inset 0 1px 0 #ffffff45,0 2px 2px #0009;
+}
+.camera-keys .icon-button:disabled { opacity: .7; }
+.camera-keys .icon-button[aria-pressed="true"] { border-color: var(--accent); }
+.camera-keys .icon-button:not(:disabled):active, .camera-body .gallery:not(:disabled):active { translate: 0 2px; }
+.camera-keys svg { width: 16px; height: 16px; }
+.camera-body .source-actions::after {
+  content: '';
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  width: min(36px, 85%);
+  height: 12px;
+  border-block: 1px solid #ffffff25;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg,#181a16 0 1px,#ffffff38 1px 2px,transparent 2px 4px);
+  pointer-events: none;
+}
+.device:is([data-camera="reflex"],[data-camera="cine"]) .source-actions::after { grid-column: 2; justify-self: center; }
+.device:is([data-camera="reflex"],[data-camera="mono"],[data-camera="redscale"]) { --key-radius: 7px; --wheel-radius: 8px; --dial-width: 68px; }
+.device:is([data-camera="cine"],[data-camera="infrared"]) { --wheel-shape: 1.35; --wheel-radius: 8px; --dial-offset: 8%; }
+.device[data-camera="golden"] { --dial-offset: 72%; --wheel-size: 39px; }
+.device[data-camera="toy"] { --dial-width: 32px; --wheel-size: 39px; }
+.device[data-camera="midnight"] { --dial-offset: 23%; --key-radius: 12px; }
+.device[data-camera="plain"] { --dial-width: 36px; --key-radius: 9px; }
+.device[data-camera="chrome"] {
+  --shell-radius: 15px 38px 29px 15px;
+  --shell-border: #aabac4;
+  --shell: repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 3px),linear-gradient(160deg,#dce3ec,#687482 48%,#353e4b);
+  --visor-radius: 8px 20px 13px 8px;
+  --grip-width: 17%;
+  --grip-surface: linear-gradient(120deg,#636f7f,#28313a);
+  --deck: linear-gradient(#56616e,#252d36);
+  --shutter-light: #e6f3ff;
+  --shutter-mid: #8fa2b2;
+  --shutter-dark: #414e5c;
+  --key-radius: 11px;
+}
+[data-film="chrome"] { --pack: linear-gradient(119deg,#30323d 23%,#a5a9ae 25% 67%,#315c76 69%); }
+
+@media (max-width: 375px) {
+  .camera-keys { gap: 5px; }
+}

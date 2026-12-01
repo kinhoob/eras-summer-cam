@@ -2,13 +2,12 @@ import './styles.css';
 import './camera-skins.css';
 import './camera-body.css';
 import './carousel.css';
-import './mockup-view.css';
+import './result-panel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { applyTreatment, cameras } from './treatments.js';
 import { boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
-import { showMockup } from './device-mockups.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -16,12 +15,9 @@ const elements = Object.fromEntries(
 const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
-const mockupStage = elements['mockup-stage'];
-const mockupArt = elements['mockup-art'];
-const mockupViewport = elements['mockup-viewport'];
+const cameraViewport = elements['camera-viewport'];
 const resultPanel = elements['result-panel'];
 const resultViewport = elements['result-viewport'];
-showMockup(mockupStage, mockupArt, 'film');
 const capture = elements['capture-controls'];
 const switchCamera = elements['switch-camera'];
 const flashCamera = elements['flash-camera'];
@@ -198,7 +194,7 @@ function setImage(bitmap, newLabel) {
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   resultPanel.hidden = newLabel === 'Foto de demonstração';
-  if (resultPanel.hidden) mockupViewport.prepend(photo);
+  if (resultPanel.hidden) cameraViewport.prepend(photo);
   else resultViewport.append(photo);
   boothAfter.hidden = newLabel !== 'Foto capturada';
   showingOriginal = false;
@@ -545,7 +541,6 @@ editor.addEventListener('change', event => {
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;
-    showMockup(mockupStage, mockupArt, selectors.filter);
     elements['camera-model'].textContent = selectors.cameraName;
     liveFilter.value = selectors.filter;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

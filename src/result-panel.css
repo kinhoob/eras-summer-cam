@@ -1,0 +1,15 @@
+.result-panel { margin-bottom: 10px; scroll-margin-top: 10px; }
+.result-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.result-header h2 { margin: 0; color: #f2e4c9; font: 400 1.35rem/1.15 Georgia,serif; }
+.result-header h2:focus { outline: 0; }
+.result-viewport {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(195px, 51svh, 440px);
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid #50483a;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 60%,#322b22,#11110e 75%);
+}
