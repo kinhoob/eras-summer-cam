@@ -13,3 +13,37 @@
   border-radius: 10px;
   background: radial-gradient(ellipse at 50% 60%,#322b22,#11110e 75%);
 }
+
+.camera-print {
+  position: relative;
+  width: min(70%, 285px);
+  margin: -2px auto 12px;
+  padding-top: 6px;
+  scroll-margin: 12px;
+}
+.print-exit {
+  position: absolute;
+  z-index: 1;
+  inset: 0 -10px auto;
+  height: 12px;
+  border: 1px solid #71695b;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#070706 40%,#24211c 60%,#11110e);
+  box-shadow: 0 2px 4px #0009;
+}
+.camera-paper-window {
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding: 0 6px 8px;
+}
+.camera-paper {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(43svh, 320px);
+  aspect-ratio: var(--paper-ratio);
+  object-fit: contain;
+  box-shadow: 0 4px 8px #0008;
+}
+.is-printing .camera-body { pointer-events: none; }

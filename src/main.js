@@ -45,7 +45,6 @@ for (const [value, { count, columns, name }] of Object.entries({
   card.append(input, preview, name);
   booth.append(card);
 }
-const boothOff = booth.querySelector('[value=off]');
 const boothChoice = () => booth.querySelector(':checked').value;
 const boothAfter = elements['booth-after'];
 for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
@@ -67,6 +66,10 @@ let facingMode = 'environment';
 let flashMode = 'off';
 const layoutPhotos = [];
 const liveSource = document.createElement('canvas');
+let captureEV = '0';
+let editEV = '0';
+let lastLiveFrame = '';
+const printTray = elements['camera-print'];
 let liveFrame;
 let liveSwipe;
 let zoom = 1;
@@ -103,7 +106,7 @@ function report(message = '') {
 function photoLayout() {
   return {
     turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
-    date: signatureDate.checked ? photoDate : '',
+    date: signatureDate.checked ? photoDate : '', exposureEV: Number(editEV),
   };
 }
 
@@ -182,6 +185,7 @@ function queueExport() {
 function releaseCamera() {
   cancelAnimationFrame(liveFrame);
   livePhoto.hidden = true;
+  lastLiveFrame = '';
   stream?.getTracks().forEach(track => track.stop());
   stream = undefined;
   viewfinder.srcObject = null;
@@ -197,11 +201,12 @@ function stopCamera() {
   releaseCamera();
   booth.disabled = exposure.disabled = false;
   layoutPhotos.length = 0;
-  boothOff.disabled = false;
   liveFilter.disabled = false;
   viewfinder.hidden = capture.hidden = true;
+  syncExposure(editEV);
   updateLayoutSlots();
   photo.hidden = editor.hidden = false;
+  boothAfter.hidden = resultPanel.hidden;
   shutter.disabled = false;
   shutterLabel.textContent = 'Abrir câmera';
   mode.textContent = label || 'Prévia';
@@ -212,6 +217,7 @@ function stopCamera() {
 
 function setImage(bitmap, newLabel) {
   revealMotion?.cancel();
+  editEV = '0';
   stopCamera();
   image?.close?.();
   image = bitmap;
@@ -225,7 +231,7 @@ function setImage(bitmap, newLabel) {
     resultViewport.append(photo);
     resultPanel.after(dock);
   }
-  boothAfter.hidden = newLabel !== 'Foto capturada';
+  boothAfter.hidden = resultPanel.hidden;
   showingOriginal = false;
   turns = 0;
   mirrored = false;
@@ -240,73 +246,51 @@ function setImage(bitmap, newLabel) {
   queueExport();
 }
 
-function revealPolaroid() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  previewMotion?.cancel();
-  const actions = editor.querySelector('.export-icons');
-  const visor = photo.parentElement;
-  const bounds = photo.getBoundingClientRect();
-  const scale = Math.min(bounds.width / photo.width, bounds.height / photo.height);
-  const stage = document.createElement('div');
-  stage.className = 'print-stage';
-  stage.setAttribute('aria-hidden', 'true');
-  stage.style.width = `${photo.width * scale}px`;
-  stage.style.height = `${photo.height * scale}px`;
-  const mask = document.createElement('div');
-  mask.className = 'print-feed';
-  const paper = document.createElement('div');
-  paper.className = 'print-paper';
+async function revealPolaroid() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    revealResult();
+    return;
+  }
+  const printedImage = image;
+  const cameraBody = elements.device.querySelector('.camera-body');
+  const paperWindow = elements['camera-paper-window'];
   const print = document.createElement('canvas');
   print.width = photo.width;
   print.height = photo.height;
   print.getContext('2d').drawImage(photo, 0, 0);
-  const slot = document.createElement('div');
-  slot.className = 'print-slot';
-  paper.append(print);
-  mask.append(paper);
-  stage.append(mask, slot);
-  visor.append(stage);
-
-  visor.classList.add('is-developing');
-  actions.classList.add('is-waiting');
-  actions.inert = true;
-  const duration = 1540;
-  const feed = paper.animate([
-    { offset: 0, translate: '0 -100%' },
-    { offset: .14, translate: '0 -83%' },
-    { offset: .21, translate: '0 -83%' },
-    { offset: .40, translate: '0 -43%' },
-    { offset: .46, translate: '0 -43%' },
-    { offset: .64, translate: '0 0' },
-    { offset: 1, translate: '0 0' },
-  ], { duration, fill: 'both' });
-  const slotMotion = slot.animate([
-    { offset: 0, opacity: 1 }, { offset: .62, opacity: 1 },
-    { offset: .78, opacity: 0 }, { offset: 1, opacity: 0 },
-  ], { duration, fill: 'both' });
+  print.className = 'camera-paper';
+  paperWindow.replaceChildren(print);
+  print.style.setProperty('--paper-ratio', print.width + ' / ' + print.height);
+  editor.hidden = true;
+  printTray.hidden = false;
+  cameraBody.inert = true;
+  elements.device.classList.add('is-printing');
+  printTray.scrollIntoView({ block: 'nearest' });
   const motion = print.animate([
-    { offset: 0, opacity: 0, filter: 'brightness(1.22) saturate(.4)' },
-    { offset: .55, opacity: .04, filter: 'brightness(1.22) saturate(.4)' },
-    { offset: .76, opacity: .62, filter: 'brightness(1.1) saturate(.7)' },
-    { offset: 1, opacity: 1, filter: 'brightness(1) saturate(1)' },
-  ], { duration, fill: 'both' });
+    { offset: 0, translate: '0 -100%', filter: 'brightness(1.16) saturate(.35)' },
+    { offset: .18, translate: '0 -82%' },
+    { offset: .27, translate: '0 -82%' },
+    { offset: .49, translate: '0 -42%' },
+    { offset: .57, translate: '0 -42%' },
+    { offset: .82, translate: '0 0', filter: 'brightness(1.06) saturate(.8)' },
+    { offset: 1, translate: '0 0', filter: 'none' },
+  ], { duration: 1880, easing: 'ease-in-out', fill: 'both' });
   revealMotion = motion;
-  const reset = reveal => {
-    feed.cancel();
-    slotMotion.cancel();
-    stage.remove();
-    if (revealMotion !== motion) return;
-    revealMotion = undefined;
-    visor.classList.remove('is-developing');
-    actions.classList.remove('is-waiting');
-    actions.inert = false;
-    if (reveal) {
-      actions.animate([
-        { opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 180, easing: 'ease-out' });
+  try {
+    await motion.finished;
+  } catch {
+    return;
+  } finally {
+    if (revealMotion === motion) {
+      revealMotion = undefined;
+      printTray.hidden = true;
+      cameraBody.inert = false;
+      paperWindow.replaceChildren();
+      elements.device.classList.remove('is-printing');
+      editor.hidden = !viewfinder.hidden;
     }
-  };
-  motion.finished.then(() => reset(true), () => reset(false));
+  }
+  if (printedImage === image && viewfinder.hidden) revealResult();
 }
 
 function revealScreen() {
@@ -324,12 +308,14 @@ function startLivePreview(request) {
   let last = -Infinity;
   function draw(now) {
     if (request !== cameraRequest) return;
-    if (now - last >= 80 && viewfinder.readyState >= 2) {
+    const selectedFrame = selectors.frame;
+    if ((now - last >= 80 || selectedFrame !== lastLiveFrame) && viewfinder.readyState >= 2 && viewfinder.videoWidth) {
       drawCameraFrame(liveSource, viewfinder, exposureBrightness(), 360);
       compose(livePhoto, liveSource, { ...photoLayout(), turns: 0, mirrored: false,
-        panX: .5, panY: .5, zoom: 1, filter: selectors.filter, frame: selectors.frame, maxEdge: 360,
+        panX: .5, panY: .5, zoom: 1, exposureEV: 0, date: '', filter: selectors.filter, frame: selectedFrame, maxEdge: 360,
       });
       livePhoto.hidden = false;
+      lastLiveFrame = selectedFrame;
       last = now;
     }
     liveFrame = requestAnimationFrame(draw);
@@ -392,12 +378,7 @@ function updateBoothLabel() {
 booth.addEventListener('change', updateBoothLabel);
 
 boothAfter.addEventListener('click', () => {
-  if (!image || label !== 'Foto capturada') return;
-  layoutPhotos.push(image);
-  if (boothOff.checked) booth.querySelector('[value=strip3]').checked = true;
-  elements['booth-drawer'].open = true;
-  boothOff.disabled = true;
-  openCamera();
+  if (!resultPanel.hidden) openCamera();
 });
 
 async function openCamera(requestedFacing = facingMode, switching = false) {
@@ -413,6 +394,10 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
   viewfinder.hidden = capture.hidden = false;
+  boothAfter.hidden = true;
+  syncExposure(captureEV);
+  cameraViewport.dataset.frame = selectors.frame;
+  viewfinder.style.filter = 'brightness(' + exposureBrightness() + ')';
   capture.before(dock);
   updateBoothLabel();
   report('Aguardando acesso à câmera.');
@@ -436,7 +421,7 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     if (request !== cameraRequest) return;
     facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
     shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
-    booth.disabled = layoutPhotos.length > (boothOff.disabled ? 1 : 0);
+    booth.disabled = layoutPhotos.length > 0;
     liveFilter.disabled = exposure.disabled = false;
     startLivePreview(request);
     report();
@@ -459,7 +444,7 @@ switchCamera.addEventListener('click', () => {
 });
 
 function exposureBrightness() {
-  return 2 ** Number(exposure.value);
+  return 2 ** Number(captureEV);
 }
 
 elements['reset-exposure'].addEventListener('click', () => {
@@ -468,9 +453,25 @@ elements['reset-exposure'].addEventListener('click', () => {
   exposure.dispatchEvent(new Event('input'));
 });
 
+function syncExposure(value) {
+  exposure.value = value;
+  exposureValue.value = Number(value).toLocaleString('pt-BR') + ' EV';
+}
+
 exposure.addEventListener('input', () => {
-  exposureValue.value = Number(exposure.value).toLocaleString('pt-BR') + ' EV';
-  viewfinder.style.filter = `brightness(${exposureBrightness()})`;
+  syncExposure(exposure.value);
+  if (!viewfinder.hidden) {
+    captureEV = exposure.value;
+    viewfinder.style.filter = 'brightness(' + exposureBrightness() + ')';
+  } else {
+    editEV = exposure.value;
+    showingOriginal = false;
+    render();
+    if (image) {
+      refreshSelectors();
+      queueExport();
+    }
+  }
 });
 
 flashCamera.addEventListener('click', async () => {
@@ -552,14 +553,13 @@ shutter.addEventListener('click', async () => {
     photoRequest++;
     if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
     setImage(bitmap, layout ? 'Layout · ' + layout.count + ' fotos' : 'Foto capturada');
-    revealResult();
-    if (animateShutter) revealPolaroid();
+    await revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;
     document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
-    booth.disabled = layoutPhotos.length > (boothOff.disabled ? 1 : 0);
+    booth.disabled = layoutPhotos.length > 0;
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });
@@ -607,6 +607,7 @@ file.addEventListener('change', () => {
 
 function updatePhotoOptions(event) {
   if (event.target === zoomInput) return;
+  cameraViewport.dataset.frame = selectors.frame;
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;

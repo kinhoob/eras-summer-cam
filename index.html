@@ -25,6 +25,7 @@
               <video id="viewfinder" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
               <canvas id="live-photo" hidden aria-label="Prévia ao vivo com filtro" role="img"></canvas>
               <i class="focus-mark" aria-hidden="true"></i>
+              <i class="live-frame-fallback" aria-hidden="true"></i>
             </div>
           </div>
           <div class="camera-grip">
@@ -49,6 +50,10 @@
           <input id="file" type="file" accept="image/*" hidden>
         </div>
       </div>
+      <div id="camera-print" class="camera-print" aria-hidden="true" hidden>
+        <div class="print-exit"></div>
+        <div id="camera-paper-window" class="camera-paper-window"></div>
+      </div>
       <div class="camera-dock" id="camera-dock">
         <details name="camera-drawer">
           <summary>Câmeras</summary>
@@ -72,7 +77,10 @@
         </details>
         <details name="camera-drawer" id="booth-drawer">
           <summary>Layout</summary>
-<fieldset id="booth" class="booth-options" aria-label="Layout de fotos"></fieldset>
+          <div class="layout-menu">
+            <fieldset id="booth" class="booth-options" aria-label="Layout de fotos"></fieldset>
+            <button id="booth-after" class="secondary" type="button" hidden>Refazer com este layout</button>
+          </div>
         </details>
       </div>
       <div id="capture-controls" class="controls capture" hidden>
@@ -117,7 +125,6 @@
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
-          <button id="booth-after" class="secondary" hidden>Escolher layout</button>
 
         </div>
       </div>
