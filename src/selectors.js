@@ -132,6 +132,7 @@ export function createSelectors(cameraRail, frameRail) {
   return {
     get filter() { return cameraChoices.find(({ input }) => input.checked).input.value; },
     get cameraName() { return cameraChoices.find(({ input }) => input.checked).text; },
+    get frameName() { return frameChoices.find(({ input }) => input.checked).text; },
     get frame() { return frameChoices.find(({ input }) => input.checked).input.value; },
     selectFilter(value) {
       const choice = cameraChoices.find(({ input }) => input.value === value);

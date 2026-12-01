@@ -83,3 +83,35 @@ body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.selected-frame {
+  overflow: hidden;
+  color: #d7ae74;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .61rem;
+}
+.camera-dock summary { place-content: center stretch; }
+.layout-editor {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 10px 0;
+  padding: 9px;
+  border: 1px solid #4b4639;
+  border-radius: 10px;
+  background: #1a1b16;
+}
+.layout-edit-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.layout-edit-choices button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#layout-crop-preview {
+  width: min(100%, 230px);
+  height: auto;
+  aspect-ratio: 360 / 241;
+  border-radius: 5px;
+  cursor: grab;
+  touch-action: none;
+}
+#layout-crop-preview:active { cursor: grabbing; }
+.layout-editor label { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+.layout-editor input { min-width: 0; accent-color: var(--accent); }

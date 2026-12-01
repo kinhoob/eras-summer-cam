@@ -8,7 +8,7 @@ import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { cameras } from './treatments.js';
-import { boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
+import { boothCrop, boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -53,6 +53,7 @@ const cameraRail = elements['camera-options'];
 const aspectOptions = elements['aspect-options'];
 const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, elements['frame-options']);
+elements['selected-frame'].textContent = selectors.frameName;
 const galleryToast = elements['gallery-toast'];
 
 playCameraIntro();
@@ -65,10 +66,15 @@ let stream;
 let facingMode = 'environment';
 let flashMode = 'off';
 const layoutPhotos = [];
+let editableLayout;
+let cropIndex = 0;
+let layoutDrag;
+const layoutEditor = elements['layout-editor'];
+const layoutPreview = elements['layout-crop-preview'];
+const layoutZoom = elements['layout-zoom'];
 const liveSource = document.createElement('canvas');
 let captureEV = '0';
 let editEV = '0';
-let lastLiveFrame = '';
 const printTray = elements['camera-print'];
 let liveFrame;
 let liveSwipe;
@@ -110,14 +116,20 @@ function photoLayout() {
   };
 }
 
+function photoSource(maxCellWidth) {
+  return editableLayout
+    ? makeBoothPhoto(editableLayout.photos, editableLayout.layout, editableLayout.crops, maxCellWidth)
+    : image;
+}
+
 function refreshSelectors() {
-  selectors.refresh(image, photoLayout());
+  selectors.refresh(photoSource(210), photoLayout());
 }
 
 function render(animate = false) {
   if (!image) return;
   const layout = photoLayout();
-  travel = compose(photo, image, {
+  travel = compose(photo, showingOriginal ? image : photoSource(640), {
     filter: selectors.filter, frame: selectors.frame,
     ...(showingOriginal ? {} : layout),
     original: showingOriginal, maxEdge: 900,
@@ -166,7 +178,7 @@ function queueExport() {
     try {
       await signatureReady;
       if (request !== exportRequest) return;
-      compose(canvas, image, {
+      compose(canvas, photoSource(), {
         filter: selectors.filter, frame: selectors.frame,
         ...photoLayout(), original: false, maxEdge: 4000,
       });
@@ -185,7 +197,6 @@ function queueExport() {
 function releaseCamera() {
   cancelAnimationFrame(liveFrame);
   livePhoto.hidden = true;
-  lastLiveFrame = '';
   stream?.getTracks().forEach(track => track.stop());
   stream = undefined;
   viewfinder.srcObject = null;
@@ -215,12 +226,13 @@ function stopCamera() {
   render();
 }
 
-function setImage(bitmap, newLabel) {
+function setImage(bitmap, newLabel, montage) {
   revealMotion?.cancel();
   editEV = '0';
   stopCamera();
   image?.close?.();
   image = bitmap;
+  setLayoutEditor(montage);
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   resultPanel.hidden = newLabel === 'Foto de demonstração';
@@ -304,18 +316,21 @@ function revealResult() {
 
 elements.retake.addEventListener('click', () => openCamera());
 
+function paintViewfinder() {
+  if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
+  drawCameraFrame(liveSource, viewfinder, exposureBrightness(), 360);
+  compose(livePhoto, liveSource, {
+    aspect: photoLayout().aspect, filter: selectors.filter, frame: selectors.frame, maxEdge: 360,
+  });
+  livePhoto.hidden = false;
+}
+
 function startLivePreview(request) {
   let last = -Infinity;
   function draw(now) {
     if (request !== cameraRequest) return;
-    const selectedFrame = selectors.frame;
-    if ((now - last >= 80 || selectedFrame !== lastLiveFrame) && viewfinder.readyState >= 2 && viewfinder.videoWidth) {
-      drawCameraFrame(liveSource, viewfinder, exposureBrightness(), 360);
-      compose(livePhoto, liveSource, { ...photoLayout(), turns: 0, mirrored: false,
-        panX: .5, panY: .5, zoom: 1, exposureEV: 0, date: '', filter: selectors.filter, frame: selectedFrame, maxEdge: 360,
-      });
-      livePhoto.hidden = false;
-      lastLiveFrame = selectedFrame;
+    if (now - last >= 80) {
+      paintViewfinder();
       last = now;
     }
     liveFrame = requestAnimationFrame(draw);
@@ -545,14 +560,15 @@ shutter.addEventListener('click', async () => {
       report();
       return;
     }
-    const bitmap = await createImageBitmap(layout ? makeBoothPhoto([...layoutPhotos, captured], layout) : captured);
+    const photos = [...layoutPhotos, captured];
+    const bitmap = await createImageBitmap(layout ? makeBoothPhoto(photos, layout) : captured);
     if (request !== cameraRequest) {
       bitmap.close();
       return;
     }
     photoRequest++;
     if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
-    setImage(bitmap, layout ? 'Layout · ' + layout.count + ' fotos' : 'Foto capturada');
+    setImage(bitmap, layout ? 'Layout · ' + layout.count + ' fotos' : 'Foto capturada', layout && { photos, layout });
     await revealPolaroid();
     report();
   } catch {
@@ -608,6 +624,7 @@ file.addEventListener('change', () => {
 function updatePhotoOptions(event) {
   if (event.target === zoomInput) return;
   cameraViewport.dataset.frame = selectors.frame;
+  elements['selected-frame'].textContent = selectors.frameName;
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;
@@ -619,6 +636,7 @@ function updatePhotoOptions(event) {
     }
   }
   if (editor.hidden) {
+    paintViewfinder();
     if (cameraRail.contains(event.target) && image) refreshSelectors();
     updateLayoutSlots();
     return;
@@ -638,7 +656,7 @@ function updatePhotoOptions(event) {
   queueExport();
 }
 editor.addEventListener('change', event => {
-  if (!dock.contains(event.target)) updatePhotoOptions(event);
+  if (!dock.contains(event.target) && !layoutEditor.contains(event.target)) updatePhotoOptions(event);
 });
 cameraRail.addEventListener('change', updatePhotoOptions);
 frameRail.addEventListener('change', updatePhotoOptions);
@@ -770,6 +788,89 @@ photo.addEventListener('keydown', event => {
   render();
   refreshSelectors();
   queueExport();
+});
+
+function setLayoutEditor(montage) {
+  editableLayout = montage;
+  layoutEditor.hidden = !montage;
+  const choices = elements['layout-edit-choices'];
+  choices.replaceChildren();
+  layoutDrag = undefined;
+  if (!montage) return;
+  montage.crops = montage.photos.map(() => ({ x: .5, y: .5, zoom: 1 }));
+  montage.photos.forEach((_, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = 'Foto ' + (index + 1);
+    button.addEventListener('click', () => selectLayoutPhoto(index));
+    choices.append(button);
+  });
+  selectLayoutPhoto(0);
+}
+
+function selectLayoutPhoto(index) {
+  cropIndex = index;
+  [...elements['layout-edit-choices'].children].forEach((button, index) => {
+    button.setAttribute('aria-pressed', String(index === cropIndex));
+  });
+  layoutZoom.value = editableLayout.crops[index].zoom;
+  drawLayoutCrop();
+}
+
+function drawLayoutCrop() {
+  const source = editableLayout.photos[cropIndex];
+  const crop = editableLayout.crops[cropIndex];
+  layoutPreview.width = 360;
+  layoutPreview.height = 241;
+  layoutPreview.getContext('2d').drawImage(source, ...boothCrop(source, 360, 241, crop), 0, 0, 360, 241);
+}
+
+function applyLayoutCrop() {
+  showingOriginal = false;
+  drawLayoutCrop();
+  render();
+  queueExport();
+}
+
+layoutZoom.addEventListener('input', () => {
+  editableLayout.crops[cropIndex].zoom = Number(layoutZoom.value);
+  applyLayoutCrop();
+});
+
+layoutPreview.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || layoutDrag) return;
+  const source = editableLayout.photos[cropIndex];
+  const crop = editableLayout.crops[cropIndex];
+  const bounds = layoutPreview.getBoundingClientRect();
+  const [, , width, height] = boothCrop(source, 360, 241, crop);
+  layoutDrag = { id: event.pointerId, crop, x: event.clientX, y: event.clientY,
+    startX: crop.x, startY: crop.y, travelX: bounds.width * (source.width - width) / width,
+    travelY: bounds.height * (source.height - height) / height,
+  };
+  layoutPreview.setPointerCapture(event.pointerId);
+});
+
+layoutPreview.addEventListener('pointermove', event => {
+  if (layoutDrag?.id !== event.pointerId) return;
+  const { crop, x, y, startX, startY, travelX, travelY } = layoutDrag;
+  if (travelX > 0) crop.x = clampPan(startX - (event.clientX - x) / travelX);
+  if (travelY > 0) crop.y = clampPan(startY - (event.clientY - y) / travelY);
+  applyLayoutCrop();
+});
+layoutPreview.addEventListener('lostpointercapture', () => {
+  layoutDrag = undefined;
+  if (editableLayout) refreshSelectors();
+});
+layoutZoom.addEventListener('change', refreshSelectors);
+layoutPreview.addEventListener('keydown', event => {
+  const direction = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  const crop = editableLayout.crops[cropIndex];
+  crop.x = clampPan(crop.x + direction[0] * .06);
+  crop.y = clampPan(crop.y + direction[1] * .06);
+  applyLayoutCrop();
 });
 
 function download(current) {

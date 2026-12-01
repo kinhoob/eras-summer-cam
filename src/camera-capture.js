@@ -20,11 +20,18 @@ export const boothLayouts = {
   grid4: { count: 4, columns: 2, name: 'Grade 2×2' },
 };
 
-export function makeBoothPhoto(photos, layout) {
+export function boothCrop(photo, width, height, { zoom = 1, x = .5, y = .5 } = {}) {
+  const scale = Math.max(width / photo.width, height / photo.height) * zoom;
+  const cropWidth = Math.min(photo.width, width / scale);
+  const cropHeight = Math.min(photo.height, height / scale);
+  return [(photo.width - cropWidth) * x, (photo.height - cropHeight) * y, cropWidth, cropHeight];
+}
+
+export function makeBoothPhoto(photos, layout, crops = [], maxCellWidth = 1440) {
   const { columns } = layout;
   const rows = Math.ceil(photos.length / columns);
   const strip = document.createElement('canvas');
-  const width = Math.min(columns === 1 && rows === 4 ? 1250 : 1440, ...photos.map(photo => photo.width));
+  const width = Math.min(maxCellWidth, columns === 1 && rows === 4 ? 1250 : 1440, ...photos.map(photo => photo.width));
   const height = Math.max(1, Math.round(width * .67));
   const gap = Math.max(1, Math.round(width * .022));
   strip.width = width * columns + gap * (columns - 1);
@@ -33,11 +40,7 @@ export function makeBoothPhoto(photos, layout) {
   context.fillStyle = '#f5ead3';
   context.fillRect(0, 0, strip.width, strip.height);
   photos.forEach((photo, index) => {
-    const scale = Math.max(width / photo.width, height / photo.height);
-    const cropWidth = width / scale;
-    const cropHeight = height / scale;
-    context.drawImage(photo, (photo.width - cropWidth) / 2, (photo.height - cropHeight) / 2,
-      cropWidth, cropHeight, (index % columns) * (width + gap),
+    context.drawImage(photo, ...boothCrop(photo, width, height, crops[index]), (index % columns) * (width + gap),
       Math.floor(index / columns) * (height + gap), width, height);
   });
   return strip;

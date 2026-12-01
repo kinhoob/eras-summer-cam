@@ -63,7 +63,7 @@
         </fieldset>
         </details>
         <details name="camera-drawer">
-          <summary>Molduras</summary>
+          <summary>Molduras<span id="selected-frame" class="selected-frame"></span></summary>
         <fieldset class="selector carousel-selector frame-tray">
           <legend>Moldura</legend>
           <div class="option-rail frame-rail" id="frame-options"></div>
@@ -94,6 +94,11 @@
             <button id="retake" class="secondary">Nova foto</button>
           </div>
           <div id="result-viewport" class="result-viewport"></div>
+        </section>
+        <section id="layout-editor" class="layout-editor" aria-label="Enquadrar fotos do layout" hidden>
+          <div id="layout-edit-choices" class="layout-edit-choices" role="group" aria-label="Escolher foto"></div>
+          <canvas id="layout-crop-preview" aria-label="Foto selecionada. Arraste ou use as setas para enquadrar." tabindex="0"></canvas>
+          <label for="layout-zoom">Zoom da foto <input id="layout-zoom" type="range" min="1" max="3" step=".01" value="1"></label>
         </section>
         <div class="photo-tools">
           <button id="rotate" class="secondary icon-button" aria-label="Girar foto 90 graus" title="Girar 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 8M4 5v5h5"/></svg></button>
