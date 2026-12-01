@@ -17,17 +17,17 @@
     <div class="device" id="device" data-camera="film">
       <div class="camera-body">
         <div class="device-head"><h1 id="titulo"><img src="/eras-logo.png" width="52" height="12" alt="ERAS"> <span>SUMMER CAM</span></h1><span class="model-plate" id="camera-model">Descartável</span></div>
-        <div class="camera-back">
+        <div class="camera-back" id="mockup-stage">
           <div class="lcd" id="screen">
             <div class="lcd-header"><span class="camera-lamp" aria-hidden="true"></span><span id="mode">Foto de demonstração</span></div>
-            <div class="screen">
+            <div class="screen" id="mockup-viewport">
               <canvas id="photo" role="img" aria-label="Prévia da fotografia"></canvas>
               <video id="viewfinder" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
               <canvas id="live-photo" hidden aria-label="Prévia ao vivo com filtro" role="img"></canvas>
               <i class="focus-mark" aria-hidden="true"></i>
             </div>
           </div>
-          <div class="camera-grip" aria-hidden="true"></div>
+          <img id="mockup-art" class="mockup-art" src="/devices/film.png" width="474" height="302" alt="">
         </div>
         <div class="source-actions">
           <button id="gallery" class="secondary gallery icon-button" aria-label="Escolher da galeria" title="Galeria"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></button>
@@ -57,6 +57,13 @@
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">
+        <section id="result-panel" class="result-panel" aria-labelledby="result-title" hidden>
+          <div class="result-header">
+            <h2 id="result-title" tabindex="-1">Sua Polaroid</h2>
+            <button id="retake" class="secondary">Nova foto</button>
+          </div>
+          <div id="result-viewport" class="result-viewport"></div>
+        </section>
         <div class="photo-tools">
           <button id="rotate" class="secondary icon-button" aria-label="Girar foto 90 graus" title="Girar 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 8M4 5v5h5"/></svg></button>
           <button id="mirror" class="secondary icon-button" aria-label="Espelhar foto na horizontal" title="Espelhar foto" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 17h5V7l-5 10Zm18 0h-5V7l5 10Z"/></svg></button>

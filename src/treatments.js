@@ -39,6 +39,10 @@ const profiles = {
     curve: [11, 43, 137, 218, 249], saturation: 1.12, grain: 11, size: 1, vignette: .07,
     shadows: [3, 1, 11], highlights: [5, 2, 5], foliageShift: 1.7,
   },
+  chrome: {
+    curve: [7, 38, 135, 222, 249], saturation: 1.12, vibrance: .24, warmth: -8, grain: 8, size: .8, vignette: .055,
+    shadows: [-5, 2, 11], highlights: [4, 2, 7],
+  },
 };
 
 export const cameras = [
@@ -52,6 +56,7 @@ export const cameras = [
   ['midnight', 'CCD Noturna', 'Ciano e sombras profundas', 'compact'],
   ['redscale', '35 mm Redscale', 'Vermelho e cobre', 'reflex'],
   ['infrared', 'SLR Infravermelha', 'Verdes em rosa', 'reflex'],
+  ['chrome', 'Touch Cromado', 'Azul frio e luz limpa', 'compact'],
   ['plain', 'Original', 'Sem tratamento', 'original'],
 ];
 

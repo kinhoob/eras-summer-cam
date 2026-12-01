@@ -2,11 +2,13 @@ import './styles.css';
 import './camera-skins.css';
 import './camera-body.css';
 import './carousel.css';
+import './mockup-view.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { applyTreatment, cameras } from './treatments.js';
 import { boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
+import { showMockup } from './device-mockups.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -14,6 +16,12 @@ const elements = Object.fromEntries(
 const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
+const mockupStage = elements['mockup-stage'];
+const mockupArt = elements['mockup-art'];
+const mockupViewport = elements['mockup-viewport'];
+const resultPanel = elements['result-panel'];
+const resultViewport = elements['result-viewport'];
+showMockup(mockupStage, mockupArt, 'film');
 const capture = elements['capture-controls'];
 const switchCamera = elements['switch-camera'];
 const flashCamera = elements['flash-camera'];
@@ -115,6 +123,13 @@ function render(animate = false) {
   compare.textContent = showingOriginal ? 'Ver edição' : 'Ver original';
   compare.setAttribute('aria-pressed', String(showingOriginal));
   mode.textContent = showingOriginal ? 'Original' : label;
+  if (!resultPanel.hidden && viewfinder.hidden) {
+    const scale = Math.min(1, 420 / Math.max(photo.width, photo.height));
+    livePhoto.width = Math.max(1, Math.round(photo.width * scale));
+    livePhoto.height = Math.max(1, Math.round(photo.height * scale));
+    livePhoto.getContext('2d').drawImage(photo, 0, 0, livePhoto.width, livePhoto.height);
+    livePhoto.hidden = false;
+  }
 }
 
 function invalidateExport() {
@@ -182,6 +197,9 @@ function setImage(bitmap, newLabel) {
   image = bitmap;
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
+  resultPanel.hidden = newLabel === 'Foto de demonstração';
+  if (resultPanel.hidden) mockupViewport.prepend(photo);
+  else resultViewport.append(photo);
   boothAfter.hidden = newLabel !== 'Foto capturada';
   showingOriginal = false;
   turns = 0;
@@ -224,7 +242,7 @@ function revealPolaroid() {
   stage.append(mask, slot);
   visor.append(stage);
 
-  screen.classList.add('is-developing');
+  visor.classList.add('is-developing');
   actions.classList.add('is-waiting');
   actions.inert = true;
   const duration = 1540;
@@ -254,7 +272,7 @@ function revealPolaroid() {
     stage.remove();
     if (revealMotion !== motion) return;
     revealMotion = undefined;
-    screen.classList.remove('is-developing');
+    visor.classList.remove('is-developing');
     actions.classList.remove('is-waiting');
     actions.inert = false;
     if (reveal) {
@@ -269,6 +287,13 @@ function revealPolaroid() {
 function revealScreen() {
   screen.scrollIntoView({ block: 'nearest' });
 }
+
+function revealResult() {
+  elements['result-title'].focus({ preventScroll: true });
+  resultPanel.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+elements.retake.addEventListener('click', () => openCamera());
 
 function startLivePreview(request) {
   let last = -Infinity;
@@ -288,10 +313,12 @@ function startLivePreview(request) {
 
 liveFilter.addEventListener('change', () => selectors.selectFilter(liveFilter.value));
 livePhoto.addEventListener('pointerdown', event => {
+  if (viewfinder.hidden) return;
   liveSwipe = event.clientX;
   livePhoto.setPointerCapture(event.pointerId);
 });
 livePhoto.addEventListener('pointerup', event => {
+  if (viewfinder.hidden) return;
   const delta = event.clientX - liveSwipe;
   const next = liveFilter.selectedIndex + (delta < 0 ? 1 : -1);
   if (Math.abs(delta) < 35 || next < 0 || next >= liveFilter.length || liveFilter.disabled) return;
@@ -461,6 +488,7 @@ shutter.addEventListener('click', async () => {
     photoRequest++;
     if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
     setImage(bitmap, layout ? `Cabine · ${count} fotos` : 'Foto capturada');
+    revealResult();
     if (animateShutter) revealPolaroid();
     report();
   } catch {
@@ -492,7 +520,7 @@ async function loadPhoto(source, newLabel, isDemo = false) {
     if (!isDemo) {
       galleryToast.textContent = 'Foto da galeria pronta para editar';
       galleryToastTimer = setTimeout(() => { galleryToast.textContent = ''; }, 3200);
-      revealScreen();
+      revealResult();
     }
   } catch {
     if (request === photoRequest) report(isDemo
@@ -517,6 +545,7 @@ editor.addEventListener('change', event => {
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
     device.dataset.camera = selectors.filter;
+    showMockup(mockupStage, mockupArt, selectors.filter);
     elements['camera-model'].textContent = selectors.cameraName;
     liveFilter.value = selectors.filter;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
