@@ -167,3 +167,24 @@ body:has(#video-result:not([hidden])) .studio {
   align-items: start;
   padding-block: clamp(12px, 4svh, 34px);
 }
+
+.story-actions {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.story-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.story-share svg { width: 18px; height: 18px; flex: none; }
+#story-status {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: .78rem;
+}

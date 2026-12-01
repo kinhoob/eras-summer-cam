@@ -26,6 +26,8 @@ let videoUrl;
 const cameraViewport = elements['camera-viewport'];
 const resultPanel = elements['result-panel'];
 const resultViewport = elements['result-viewport'];
+const storyShare = elements['share-story'];
+const storyStatus = elements['story-status'];
 const capture = elements['capture-controls'];
 const dock = elements['camera-dock'];
 const switchCamera = elements['switch-camera'];
@@ -174,7 +176,7 @@ function invalidateExport() {
   const request = ++exportRequest;
   clearTimeout(exportTimer);
   result = null;
-  save.disabled = share.disabled = true;
+  save.disabled = share.disabled = storyShare.disabled = true;
   return request;
 }
 
@@ -192,7 +194,7 @@ function queueExport() {
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
       result = encoded;
-      save.disabled = share.disabled = false;
+      save.disabled = share.disabled = storyShare.disabled = false;
     } catch {
       if (request === exportRequest) report('Não foi possível preparar a foto para salvar.');
     } finally {
@@ -247,6 +249,8 @@ function setImage(bitmap, newLabel, montage) {
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   resultPanel.hidden = newLabel === 'Foto de demonstração';
+  storyStatus.hidden = true;
+  storyStatus.textContent = '';
   if (resultPanel.hidden) {
     cameraViewport.prepend(photo);
     capture.before(dock);
@@ -1000,11 +1004,12 @@ function savePhoto() {
   if (result) download(result);
 }
 
-async function sharePhoto() {
+async function sharePhoto(stories = false) {
   const current = result;
   if (!current) return;
   try {
     if (navigator.canShare?.({ files: [current] })) {
+      if (stories) showStoryStatus('Escolha Instagram Stories se aparecer. Se a opção não estiver disponível, baixe a foto e abra pelo Instagram.');
       await navigator.share({ files: [current] });
       return;
     }
@@ -1012,11 +1017,18 @@ async function sharePhoto() {
     if (error.name === 'AbortError') return;
   }
   download(current);
-  report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
+  if (stories) showStoryStatus('Foto baixada. No Instagram, abra seu Story e selecione a Polaroide da galeria.');
+  else report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
+}
+
+function showStoryStatus(message) {
+  storyStatus.hidden = false;
+  storyStatus.textContent = message;
 }
 
 save.addEventListener('click', savePhoto);
-share.addEventListener('click', sharePhoto);
+share.addEventListener('click', () => sharePhoto());
+storyShare.addEventListener('click', () => sharePhoto(true));
 
 loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
   if (!response.ok) throw new Error('Foto de demonstração indisponível');
