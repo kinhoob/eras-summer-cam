@@ -13,22 +13,31 @@ export function drawCameraFrame(canvas, video, brightness, maxEdge) {
   return context;
 }
 
-export function makePhotoStrip(photos) {
+export const boothLayouts = {
+  strip3: { count: 3, columns: 1 },
+  strip4: { count: 4, columns: 1 },
+  grid4: { count: 4, columns: 2 },
+};
+
+export function makeBoothPhoto(photos, layout) {
+  const { columns } = layout;
+  const rows = Math.ceil(photos.length / columns);
   const strip = document.createElement('canvas');
-  const width = Math.min(1440, ...photos.map(photo => photo.width));
+  const width = Math.min(columns === 1 && rows === 4 ? 1250 : 1440, ...photos.map(photo => photo.width));
   const height = Math.max(1, Math.round(width * .67));
   const gap = Math.max(1, Math.round(width * .022));
-  strip.width = width;
-  strip.height = height * photos.length + gap * (photos.length - 1);
+  strip.width = width * columns + gap * (columns - 1);
+  strip.height = height * rows + gap * (rows - 1);
   const context = strip.getContext('2d');
   context.fillStyle = '#f5ead3';
-  context.fillRect(0, 0, width, strip.height);
+  context.fillRect(0, 0, strip.width, strip.height);
   photos.forEach((photo, index) => {
     const scale = Math.max(width / photo.width, height / photo.height);
     const cropWidth = width / scale;
     const cropHeight = height / scale;
     context.drawImage(photo, (photo.width - cropWidth) / 2, (photo.height - cropHeight) / 2,
-      cropWidth, cropHeight, 0, index * (height + gap), width, height);
+      cropWidth, cropHeight, (index % columns) * (width + gap),
+      Math.floor(index / columns) * (height + gap), width, height);
   });
   return strip;
 }

@@ -6,7 +6,7 @@ import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { applyTreatment, cameras } from './treatments.js';
-import { drawCameraFrame, makePhotoStrip } from './camera-capture.js';
+import { boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -164,6 +164,8 @@ function releaseCamera() {
 function stopCamera() {
   cameraRequest++;
   releaseCamera();
+  if (boothSeed) booth.value = 'off';
+  booth.options[0].disabled = false;
   boothSeed = undefined;
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
@@ -296,15 +298,19 @@ livePhoto.addEventListener('pointerup', event => {
   liveFilter.selectedIndex = next;
   selectors.selectFilter(liveFilter.value);
 });
-booth.addEventListener('click', () => {
-  const enabled = booth.getAttribute('aria-pressed') !== 'true';
-  booth.setAttribute('aria-pressed', String(enabled));
-  shutterLabel.textContent = enabled ? 'Fazer tira de fotos' : 'Tirar foto';
-});
+function updateBoothLabel() {
+  const layout = boothLayouts[booth.value];
+  shutterLabel.textContent = boothSeed ? `Tirar mais ${layout.count - 1} fotos`
+    : layout ? `Tirar ${layout.count} fotos` : 'Tirar foto';
+}
+
+booth.addEventListener('change', updateBoothLabel);
 
 boothAfter.addEventListener('click', () => {
   if (!image || label !== 'Foto capturada') return;
   boothSeed = image;
+  if (booth.value === 'off') booth.value = 'strip3';
+  booth.options[0].disabled = true;
   openCamera();
 });
 
@@ -318,8 +324,7 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   const previousFacing = facingMode;
   releaseCamera();
   shutter.disabled = true;
-  shutterLabel.textContent = boothSeed ? 'Tirar mais 2 fotos'
-    : booth.getAttribute('aria-pressed') === 'true' ? 'Fazer tira de fotos' : 'Tirar foto';
+  updateBoothLabel();
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
   viewfinder.hidden = capture.hidden = false;
@@ -344,10 +349,10 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     if (request !== cameraRequest) return;
     facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
     shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
-    booth.disabled = Boolean(boothSeed);
+    booth.disabled = false;
     liveFilter.disabled = exposure.disabled = false;
     startLivePreview(request);
-    report(boothSeed ? 'A primeira foto já está na tira. Toque no disparador para tirar mais duas.' : '');
+    report(boothSeed ? 'A primeira foto já está na cabine. Escolha o layout e toque no disparador.' : '');
   } catch {
     if (request !== cameraRequest) return;
     if (switching) {
@@ -431,38 +436,37 @@ shutter.addEventListener('click', async () => {
     return;
   }
   const request = cameraRequest;
-  const stripMode = Boolean(boothSeed) || booth.getAttribute('aria-pressed') === 'true';
+  const layout = boothLayouts[booth.value];
   const controls = [shutter, switchCamera, flashCamera, exposure, booth, liveFilter];
   controls.forEach(control => { control.disabled = true; });
   try {
     const photos = boothSeed ? [boothSeed] : [];
-    const count = stripMode ? 3 : 1;
+    const count = layout?.count ?? 1;
     for (let index = photos.length; index < count; index++) {
-      if (stripMode) {
-        report(`Prepare-se para a foto ${index + 1} de 3.`);
+      if (layout) {
+        report(`Prepare-se para a foto ${index + 1} de ${count}.`);
         await wait(1300);
         if (request !== cameraRequest) return;
       }
       const captured = await captureFrame(request);
       if (!captured || request !== cameraRequest) return;
       photos.push(captured);
-      if (stripMode && animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
+      if (layout && animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
     }
-    const bitmap = await createImageBitmap(stripMode ? makePhotoStrip(photos) : photos[0]);
+    const bitmap = await createImageBitmap(layout ? makeBoothPhoto(photos, layout) : photos[0]);
     if (request !== cameraRequest) {
       bitmap.close();
       return;
     }
     photoRequest++;
-    if (stripMode) aspectOptions.querySelector('[value="native"]').checked = true;
-    setImage(bitmap, stripMode ? 'Tira de três fotos' : 'Foto capturada');
+    if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
+    setImage(bitmap, layout ? `Cabine · ${count} fotos` : 'Foto capturada');
     if (animateShutter) revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;
     document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
-    booth.disabled = Boolean(boothSeed);
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });

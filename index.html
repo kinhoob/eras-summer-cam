@@ -42,7 +42,14 @@
         <button id="switch-camera" class="secondary" disabled>Virar câmera</button>
         <button id="flash-camera" class="secondary" aria-pressed="false" disabled>Flash</button>
         <label class="camera-picker">Filtro ao vivo<select id="live-filter"></select></label>
-        <button id="booth" class="secondary" aria-pressed="false">Cabine · 3 fotos</button>
+        <label class="camera-picker">Cabine
+          <select id="booth" disabled>
+            <option value="off">Desligada</option>
+            <option value="strip3">Tira · 3 fotos</option>
+            <option value="strip4">Tira · 4 fotos</option>
+            <option value="grid4">Grade 2×2 · 4 fotos</option>
+          </select>
+        </label>
         <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
           <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
         </label>
@@ -87,7 +94,7 @@
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
-          <button id="booth-after" class="secondary" hidden>Cabine · adicionar 2 fotos</button>
+          <button id="booth-after" class="secondary" hidden>Cabine · escolher layout</button>
 
         </div>
       </div>
