@@ -96,7 +96,7 @@ export function compose(canvas, image, {
         context.fillRect(x, footerTop, Math.min(step, canvas.width - x), footer);
       }
       context.fillStyle = design.paper;
-      context.fillRect(border, footerTop, width, footer * .84);
+      context.fillRect(border, footerTop, width, footer * .92);
     } else if (design.detail === 'terracotta') {
       context.strokeStyle = '#e8ae86';
       context.lineWidth = Math.max(.35, unit * .0017);
@@ -127,6 +127,12 @@ export function compose(canvas, image, {
     context.font = `600 ${size}px ui-monospace, monospace`;
     context.textAlign = 'right';
     context.fillText("SUMMER ERAS 27'", right, footerTop + footer * .52, width * .55);
+    context.save();
+    context.globalAlpha = .72;
+    context.textAlign = 'center';
+    context.font = `${size * .62}px ui-monospace, monospace`;
+    context.fillText('www.eraslabel.com', canvas.width / 2, footerTop + footer * .81, width * .46);
+    context.restore();
   }
   return { travelX, travelY };
 }

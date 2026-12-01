@@ -17,7 +17,7 @@
   border: 1px solid var(--shell-border);
   border-radius: var(--shell-radius);
   background: var(--shell);
-  box-shadow: inset 0 2px 1px #fff4, inset 0 -4px 2px #0007, 0 6px 0 -2px #0a0b08, 0 15px 26px #0006;
+  box-shadow: inset 0 2px 1px #fff8, inset 0 -4px 2px #0007, inset 0 0 0 3px #0002, 0 6px 0 -2px #0a0b08, 0 15px 26px #0006;
   transition: border-radius .35s ease, border-color .3s ease;
 }
 .camera-body .device-head { margin: 1px 2px 10px; gap: 6px; }
@@ -40,8 +40,9 @@
   grid-area: view;
   margin: 0;
   border: 1px solid #080908;
-  background: linear-gradient(#30322d,#151612 28%,#090a09);
-  box-shadow: 0 1px 1px #fff6,inset 0 0 0 2px #ffffff16,inset 0 0 6px #000;
+  padding: clamp(7px, 2.3vw, 13px);
+  background: linear-gradient(155deg,#2a2c28,#161713 26%,#11120f 84%,#22241f);
+  box-shadow: 0 2px 1px #fff7, 0 0 0 1px #131511, inset 0 0 0 2px #ffffff16, inset 0 0 7px #000;
 }
 .device .screen {
   border: 1px solid #000;
@@ -79,10 +80,10 @@
   background: radial-gradient(circle,#080908 1px,transparent 1.35px) 0 0/4px 4px;
 }
 .camera-body .source-actions {
-  margin-top: 9px;
-  padding: 6px 8px;
-  border: 1px solid #141510;
-  border-radius: 8px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--trim) 40%, #151512);
+  border-radius: 15px;
   background: var(--deck);
   box-shadow: inset 0 1px #ffffff24;
 }
@@ -90,8 +91,31 @@
 .camera-body .shutter-control { grid-column: var(--shutter-column); grid-row: 1; }
 .camera-body .shutter-control span { color: #faf0dc; }
 .camera-body .shutter {
+  width: 50px;
+  height: 50px;
+  background:
+    repeating-radial-gradient(circle, #fff1 0 .6px, transparent .6px 2px),
+    conic-gradient(from -40deg, var(--shutter-dark), var(--shutter-light), var(--shutter-mid), var(--shutter-dark), var(--shutter-light), var(--shutter-dark));
   box-shadow: inset 0 0 0 3px #24211b,inset 0 0 0 4px #fff6,0 0 0 2px #090a08,0 3px 7px #0009;
 }
+.device[data-camera="film"] {
+  --shell-radius: 32px 32px 27px 27px;
+  --shell-border: #aeaaa0;
+  --shell: repeating-linear-gradient(0deg,#ffffff11 0 1px,transparent 1px 3px), linear-gradient(152deg,#eeeae0,#b8b3a8 56%,#8e8a80);
+  --visor-radius: 17px;
+  --grip-width: 7%;
+  --grip-radius: 10px;
+  --grip-surface: repeating-linear-gradient(0deg,#776f60 0 2px,#b5aa96 2px 5px);
+  --trim: #c4b596;
+  --plate: #3d3b34;
+  --deck: linear-gradient(#e4dfd2,#aca598);
+  --shutter-light: #fff8e8;
+  --shutter-mid: #beb8ac;
+  --shutter-dark: #555349;
+}
+.device[data-camera="film"] .device-head img { filter: brightness(.22); }
+.device[data-camera="film"] .device-head h1 span,
+.device[data-camera="film"] .shutter-control span { color: #302923; }
 .device > .controls {
   margin-top: 12px;
   padding: 10px;
