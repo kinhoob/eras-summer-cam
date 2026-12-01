@@ -115,3 +115,55 @@ body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) {
 #layout-crop-preview:active { cursor: grabbing; }
 .layout-editor label { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
 .layout-editor input { min-width: 0; accent-color: var(--accent); }
+
+.camera-body .source-actions::after { display: none; }
+.video-mode {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  padding-inline: 9px;
+}
+.device:is([data-camera="reflex"],[data-camera="cine"]) .video-mode {
+  grid-column: 2;
+  justify-self: center;
+}
+.video-mode[aria-pressed="true"] {
+  color: #ffe2ac;
+  border-color: var(--accent);
+}
+.is-video-mode #booth-drawer { display: none; }
+.is-recording .camera-lamp { background: #ff6357; box-shadow: 0 0 9px #fc625b; }
+.is-recording #shutter {
+  border-radius: 12px;
+  background: #d34a40;
+}
+.video-result {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 12px;
+}
+.video-result h2 { margin: 0; font: 400 1.35rem Georgia, serif; }
+.video-result video {
+  width: 100%;
+  height: auto;
+  max-height: 65svh;
+  border-radius: 10px;
+  background: #090a08;
+}
+.video-result-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.video-download {
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+body:has(#video-result:not([hidden])) :is(.camera-body, .masthead, .collection) { display: none; }
+body:has(#video-result:not([hidden])) .studio {
+  min-height: 100svh;
+  align-items: start;
+  padding-block: clamp(12px, 4svh, 34px);
+}

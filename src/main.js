@@ -8,6 +8,7 @@ import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { cameras } from './treatments.js';
+import { canRecordVideo, startFilteredRecording } from './video-recording.js';
 import { boothCrop, boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
@@ -16,6 +17,12 @@ const elements = Object.fromEntries(
 const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
+const videoMode = elements['video-mode'];
+const videoResult = elements['video-result'];
+const recordedVideo = elements['recorded-video'];
+const downloadVideo = elements['download-video'];
+let recording;
+let videoUrl;
 const cameraViewport = elements['camera-viewport'];
 const resultPanel = elements['result-panel'];
 const resultViewport = elements['result-viewport'];
@@ -195,6 +202,10 @@ function queueExport() {
 }
 
 function releaseCamera() {
+  const pending = recording;
+  recording = undefined;
+  pending?.stop();
+  setRecordingControls(false);
   cancelAnimationFrame(liveFrame);
   livePhoto.hidden = true;
   stream?.getTracks().forEach(track => track.stop());
@@ -219,7 +230,7 @@ function stopCamera() {
   photo.hidden = editor.hidden = false;
   boothAfter.hidden = resultPanel.hidden;
   shutter.disabled = false;
-  shutterLabel.textContent = 'Abrir câmera';
+  updateBoothLabel();
   mode.textContent = label || 'Prévia';
   if (resultPanel.hidden) capture.before(dock);
   else resultPanel.after(dock);
@@ -318,18 +329,20 @@ elements.retake.addEventListener('click', () => openCamera());
 
 function paintViewfinder() {
   if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
-  drawCameraFrame(liveSource, viewfinder, exposureBrightness(), 360);
+  const size = isVideoMode() ? 540 : 360;
+  drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
   compose(livePhoto, liveSource, {
-    aspect: photoLayout().aspect, filter: selectors.filter, frame: selectors.frame, maxEdge: 360,
+    aspect: photoLayout().aspect, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
   });
   livePhoto.hidden = false;
+  recording?.writeFrame();
 }
 
 function startLivePreview(request) {
   let last = -Infinity;
   function draw(now) {
     if (request !== cameraRequest) return;
-    if (now - last >= 80) {
+    if (now - last >= (recording ? 48 : 80)) {
       paintViewfinder();
       last = now;
     }
@@ -357,7 +370,7 @@ function updateLayoutSlots() {
   const layout = boothLayouts[boothChoice()];
   const panel = elements['layout-progress'];
   const slots = elements['layout-slots'];
-  panel.hidden = !layout || viewfinder.hidden;
+  panel.hidden = !layout || viewfinder.hidden || isVideoMode();
   slots.replaceChildren();
   if (panel.hidden) return;
   slots.style.setProperty('--columns', layout.columns);
@@ -384,7 +397,9 @@ function updateLayoutSlots() {
 
 function updateBoothLabel() {
   const layout = boothLayouts[boothChoice()];
-  shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : layout
+  videoMode.disabled = Boolean(recording) || layoutPhotos.length > 0;
+  shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : isVideoMode()
+    ? (recording ? 'Parar gravação' : 'Gravar vídeo') : layout
     ? 'Foto ' + Math.min(layout.count, layoutPhotos.length + 1) + ' de ' + layout.count
     : 'Tirar foto';
   updateLayoutSlots();
@@ -439,6 +454,11 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     booth.disabled = layoutPhotos.length > 0;
     liveFilter.disabled = exposure.disabled = false;
     startLivePreview(request);
+    opened.getVideoTracks()[0].addEventListener('ended', () => {
+      if (request !== cameraRequest) return;
+      if (recording) recording.stop();
+      else stopCamera();
+    }, { once: true });
     report();
   } catch {
     if (request !== cameraRequest) return;
@@ -457,6 +477,90 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
 switchCamera.addEventListener('click', () => {
   openCamera(facingMode === 'user' ? 'environment' : 'user', true);
 });
+
+const isVideoMode = () => videoMode.getAttribute('aria-pressed') === 'true';
+
+function setVideoMode(active) {
+  videoMode.setAttribute('aria-pressed', String(active));
+  elements.device.classList.toggle('is-video-mode', active);
+  if (active) elements['booth-drawer'].open = false;
+  updateBoothLabel();
+}
+
+function setRecordingControls(active) {
+  elements.device.classList.toggle('is-recording', active);
+  gallery.disabled = cancel.disabled = active;
+  if (stream) switchCamera.disabled = active;
+  updateBoothLabel();
+}
+
+function clearVideoResult() {
+  videoResult.hidden = true;
+  dock.hidden = false;
+  recordedVideo.pause();
+  recordedVideo.removeAttribute('src');
+  recordedVideo.load();
+  downloadVideo.removeAttribute('href');
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = undefined;
+}
+
+videoMode.addEventListener('click', () => {
+  if (!isVideoMode() && !canRecordVideo()) {
+    report('Este navegador não oferece gravação de vídeo com filtro.');
+    return;
+  }
+  setVideoMode(!isVideoMode());
+  if (isVideoMode() && viewfinder.hidden) openCamera();
+});
+
+elements['new-video'].addEventListener('click', () => {
+  clearVideoResult();
+  openCamera();
+});
+
+elements['back-to-photo'].addEventListener('click', () => {
+  clearVideoResult();
+  setVideoMode(false);
+  stopCamera();
+  (resultPanel.hidden ? shutter : elements.retake).focus();
+});
+
+async function beginRecording() {
+  if (!canRecordVideo()) return;
+  paintViewfinder();
+  if (livePhoto.hidden) {
+    report('Aguarde a imagem aparecer no visor antes de gravar.');
+    return;
+  }
+  let current;
+  try {
+    current = startFilteredRecording(livePhoto);
+    recording = current;
+    setRecordingControls(true);
+    mode.textContent = 'Gravando';
+    report();
+    const blob = await current.finished;
+    if (recording !== current) return;
+    recording = undefined;
+    stopCamera();
+    clearVideoResult();
+    videoUrl = URL.createObjectURL(blob);
+    recordedVideo.src = downloadVideo.href = videoUrl;
+    downloadVideo.download = 'eras-summer-cam.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
+    editor.hidden = dock.hidden = true;
+    videoResult.hidden = false;
+    elements['video-title'].focus({ preventScroll: true });
+    videoResult.scrollIntoView({ block: 'start' });
+  } catch {
+    if (current && recording !== current) return;
+    recording = undefined;
+    setRecordingControls(false);
+    shutter.disabled = false;
+    mode.textContent = 'Câmera ao vivo';
+    report('Não foi possível salvar a gravação. Tente gravar novamente.');
+  }
+}
 
 function exposureBrightness() {
   return 2 ** Number(captureEV);
@@ -544,11 +648,20 @@ shutter.addEventListener('click', async () => {
     await openCamera();
     return;
   }
+  if (isVideoMode()) {
+    if (recording) {
+      shutter.disabled = true;
+      recording.stop();
+    } else {
+      beginRecording();
+    }
+    return;
+  }
   const request = cameraRequest;
   const layout = boothLayouts[boothChoice()];
   const controls = [shutter, switchCamera, flashCamera, exposure, liveFilter];
   controls.forEach(control => { control.disabled = true; });
-  booth.disabled = true;
+  booth.disabled = videoMode.disabled = true;
   try {
     const captured = await captureFrame(request);
     if (!captured || request !== cameraRequest) return;
@@ -576,6 +689,7 @@ shutter.addEventListener('click', async () => {
     document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
     booth.disabled = layoutPhotos.length > 0;
+    updateBoothLabel();
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });

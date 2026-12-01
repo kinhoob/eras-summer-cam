@@ -46,6 +46,7 @@
             <button id="shutter" class="shutter" aria-labelledby="shutter-label"></button>
             <span id="shutter-label">Abrir câmera</span>
           </div>
+          <button id="video-mode" class="secondary video-mode" type="button" aria-pressed="false">Vídeo</button>
           <div id="gallery-toast" class="gallery-toast" role="status"></div>
           <input id="file" type="file" accept="image/*" hidden>
         </div>
@@ -87,6 +88,15 @@
         <select id="live-filter" hidden></select>
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
+      <section id="video-result" class="video-result" aria-labelledby="video-title" hidden>
+        <h2 id="video-title" tabindex="-1">Seu vídeo</h2>
+        <video id="recorded-video" controls playsinline preload="metadata" aria-label="Vídeo com filtro e moldura"></video>
+        <div class="video-result-actions">
+          <button id="back-to-photo" class="secondary" type="button">Voltar à foto</button>
+          <button id="new-video" class="secondary" type="button">Novo vídeo</button>
+          <a id="download-video" class="primary video-download" download>Baixar vídeo</a>
+        </div>
+      </section>
       <div id="edit-controls" class="controls">
         <section id="result-panel" class="result-panel" aria-labelledby="result-title" hidden>
           <div class="result-header">
