@@ -47,3 +47,39 @@
   box-shadow: 0 4px 8px #0008;
 }
 .is-printing .camera-body { pointer-events: none; }
+
+/* This view becomes active after the paper animation has finished. */
+body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) {
+  & .masthead,
+  & .collection,
+  & .camera-body { display: none; }
+
+  & .studio {
+    min-height: 100svh;
+    align-items: start;
+    padding-block: clamp(12px, 4svh, 34px);
+  }
+
+  & #edit-controls {
+    margin-top: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  & .result-viewport {
+    height: clamp(200px, 57svh, 520px);
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+}
+
+.result-header { justify-content: flex-end; }
+.result-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
