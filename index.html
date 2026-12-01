@@ -45,19 +45,34 @@
           <input id="file" type="file" accept="image/*" hidden>
         </div>
       </div>
-      <div id="capture-controls" class="controls capture" hidden>
-        <label class="camera-picker">Filtro ao vivo<select id="live-filter"></select></label>
-        <label class="camera-picker">Cabine
-          <select id="booth" disabled>
-            <option value="off">Desligada</option>
-            <option value="strip3">Tira · 3 fotos</option>
-            <option value="strip4">Tira · 4 fotos</option>
-            <option value="grid4">Grade 2×2 · 4 fotos</option>
-          </select>
-        </label>
-        <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
+      <div class="camera-dock" id="camera-dock">
+        <details name="camera-drawer">
+          <summary>Câmeras</summary>
+        <fieldset class="selector carousel-selector film-tray">
+          <legend>Filtros de câmera</legend>
+          <div class="option-rail" id="camera-options"></div>
+        </fieldset>
+        </details>
+        <details name="camera-drawer">
+          <summary>Molduras</summary>
+        <fieldset class="selector carousel-selector frame-tray">
+          <legend>Moldura</legend>
+          <div class="option-rail frame-rail" id="frame-options"></div>
+        </fieldset>
+        </details>
+        <details name="camera-drawer">
+          <summary>Exposição</summary>
+<div class="exposure-panel">        <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
           <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
-        </label>
+        </label><button id="reset-exposure" class="secondary" type="button">Zerar</button></div>
+        </details>
+        <details name="camera-drawer" id="booth-drawer">
+          <summary>Cabine</summary>
+<fieldset id="booth" class="booth-options" aria-label="Layout da cabine"></fieldset>
+        </details>
+      </div>
+      <div id="capture-controls" class="controls capture" hidden>
+        <select id="live-filter" hidden></select>
         <button id="cancel" class="secondary">Fechar câmera</button>
       </div>
       <div id="edit-controls" class="controls">
@@ -95,14 +110,6 @@
               <i class="signature-switch" aria-hidden="true"></i>
             </label>
           </div>
-        </fieldset>
-        <fieldset class="selector carousel-selector film-tray">
-          <legend>Filtros de câmera</legend>
-          <div class="option-rail" id="camera-options"></div>
-        </fieldset>
-        <fieldset class="selector carousel-selector frame-tray">
-          <legend>Moldura</legend>
-          <div class="option-rail frame-rail" id="frame-options"></div>
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>

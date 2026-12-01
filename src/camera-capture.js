@@ -14,9 +14,10 @@ export function drawCameraFrame(canvas, video, brightness, maxEdge) {
 }
 
 export const boothLayouts = {
-  strip3: { count: 3, columns: 1 },
-  strip4: { count: 4, columns: 1 },
-  grid4: { count: 4, columns: 2 },
+  duo: { count: 2, columns: 2, name: 'Dupla' },
+  strip3: { count: 3, columns: 1, name: 'Tira · 3' },
+  strip4: { count: 4, columns: 1, name: 'Tira · 4' },
+  grid4: { count: 4, columns: 2, name: 'Grade 2×2' },
 };
 
 export function makeBoothPhoto(photos, layout) {

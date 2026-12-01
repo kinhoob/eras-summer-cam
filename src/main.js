@@ -2,6 +2,7 @@ import './styles.css';
 import './camera-skins.css';
 import './camera-body.css';
 import './carousel.css';
+import './camera-dock.css';
 import './result-panel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
@@ -19,6 +20,7 @@ const cameraViewport = elements['camera-viewport'];
 const resultPanel = elements['result-panel'];
 const resultViewport = elements['result-viewport'];
 const capture = elements['capture-controls'];
+const dock = elements['camera-dock'];
 const switchCamera = elements['switch-camera'];
 const flashCamera = elements['flash-camera'];
 const { exposure } = elements;
@@ -28,6 +30,23 @@ const liveFilter = elements['live-filter'];
 const zoomInput = elements['photo-zoom'];
 const zoomTools = elements['zoom-tools'];
 const booth = elements.booth;
+for (const [value, { count, columns, name }] of Object.entries({
+  off: { count: 1, columns: 1, name: 'Foto única' }, ...boothLayouts,
+})) {
+  const card = document.createElement('label');
+  card.className = 'booth-card';
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'radio', name: 'booth-layout', value, checked: value === 'off' });
+  const preview = document.createElement('span');
+  preview.className = 'booth-preview';
+  preview.style.setProperty('--columns', columns);
+  preview.setAttribute('aria-hidden', 'true');
+  for (let index = 0; index < count; index++) preview.append(document.createElement('i'));
+  card.append(input, preview, name);
+  booth.append(card);
+}
+const boothOff = booth.querySelector('[value=off]');
+const boothChoice = () => booth.querySelector(':checked').value;
 const boothAfter = elements['booth-after'];
 for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
@@ -168,21 +187,24 @@ function releaseCamera() {
   flashMode = 'off';
   flashCamera.setAttribute('aria-pressed', 'false');
   flashCamera.disabled = switchCamera.disabled = true;
-  booth.disabled = liveFilter.disabled = true;
+  liveFilter.disabled = true;
   document.body.classList.remove('screen-flash');
 }
 
 function stopCamera() {
   cameraRequest++;
   releaseCamera();
-  if (boothSeed) booth.value = 'off';
-  booth.options[0].disabled = false;
+  booth.disabled = exposure.disabled = false;
+  if (boothSeed) boothOff.checked = true;
+  boothOff.disabled = false;
   boothSeed = undefined;
   viewfinder.hidden = capture.hidden = true;
   photo.hidden = editor.hidden = false;
   shutter.disabled = false;
   shutterLabel.textContent = 'Abrir câmera';
   mode.textContent = label || 'Prévia';
+  if (resultPanel.hidden) capture.before(dock);
+  else resultPanel.after(dock);
   render();
 }
 
@@ -194,8 +216,13 @@ function setImage(bitmap, newLabel) {
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   resultPanel.hidden = newLabel === 'Foto de demonstração';
-  if (resultPanel.hidden) cameraViewport.prepend(photo);
-  else resultViewport.append(photo);
+  if (resultPanel.hidden) {
+    cameraViewport.prepend(photo);
+    capture.before(dock);
+  } else {
+    resultViewport.append(photo);
+    resultPanel.after(dock);
+  }
   boothAfter.hidden = newLabel !== 'Foto capturada';
   showingOriginal = false;
   turns = 0;
@@ -322,8 +349,8 @@ livePhoto.addEventListener('pointerup', event => {
   selectors.selectFilter(liveFilter.value);
 });
 function updateBoothLabel() {
-  const layout = boothLayouts[booth.value];
-  shutterLabel.textContent = boothSeed ? `Tirar mais ${layout.count - 1} fotos`
+  const layout = boothLayouts[boothChoice()];
+  shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : boothSeed ? `Tirar mais ${layout.count - 1} fotos`
     : layout ? `Tirar ${layout.count} fotos` : 'Tirar foto';
 }
 
@@ -332,8 +359,9 @@ booth.addEventListener('change', updateBoothLabel);
 boothAfter.addEventListener('click', () => {
   if (!image || label !== 'Foto capturada') return;
   boothSeed = image;
-  if (booth.value === 'off') booth.value = 'strip3';
-  booth.options[0].disabled = true;
+  if (boothOff.checked) booth.querySelector('[value=strip3]').checked = true;
+  elements['booth-drawer'].open = true;
+  boothOff.disabled = true;
   openCamera();
 });
 
@@ -347,10 +375,11 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   const previousFacing = facingMode;
   releaseCamera();
   shutter.disabled = true;
-  updateBoothLabel();
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
   viewfinder.hidden = capture.hidden = false;
+  capture.before(dock);
+  updateBoothLabel();
   report('Aguardando acesso à câmera.');
   revealScreen();
 
@@ -397,6 +426,12 @@ switchCamera.addEventListener('click', () => {
 function exposureBrightness() {
   return 2 ** Number(exposure.value);
 }
+
+elements['reset-exposure'].addEventListener('click', () => {
+  if (exposure.disabled) return;
+  exposure.value = '0';
+  exposure.dispatchEvent(new Event('input'));
+});
 
 exposure.addEventListener('input', () => {
   exposureValue.value = Number(exposure.value).toLocaleString('pt-BR') + ' EV';
@@ -459,7 +494,7 @@ shutter.addEventListener('click', async () => {
     return;
   }
   const request = cameraRequest;
-  const layout = boothLayouts[booth.value];
+  const layout = boothLayouts[boothChoice()];
   const controls = [shutter, switchCamera, flashCamera, exposure, booth, liveFilter];
   controls.forEach(control => { control.disabled = true; });
   try {
@@ -536,7 +571,7 @@ file.addEventListener('change', () => {
   loadPhoto(selected, 'Foto da galeria');
 });
 
-editor.addEventListener('change', event => {
+function updatePhotoOptions(event) {
   if (event.target === zoomInput) return;
   if (cameraRail.contains(event.target)) {
     const device = elements.device;
@@ -548,7 +583,10 @@ editor.addEventListener('change', event => {
         { duration: 240, easing: 'ease-out' });
     }
   }
-  if (editor.hidden) return;
+  if (editor.hidden) {
+    if (cameraRail.contains(event.target) && image) refreshSelectors();
+    return;
+  }
   if (aspectOptions.contains(event.target)) {
     panX = panY = .5;
     zoom = 1;
@@ -562,7 +600,12 @@ editor.addEventListener('change', event => {
     refreshSelectors();
   }
   queueExport();
+}
+editor.addEventListener('change', event => {
+  if (!dock.contains(event.target)) updatePhotoOptions(event);
 });
+cameraRail.addEventListener('change', updatePhotoOptions);
+frameRail.addEventListener('change', updatePhotoOptions);
 
 compare.addEventListener('click', () => {
   showingOriginal = !showingOriginal;
