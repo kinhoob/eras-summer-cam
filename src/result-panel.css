@@ -175,10 +175,36 @@ body:has(#video-result:not([hidden])) .studio {
   margin-top: 10px;
 }
 .story-share {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
+  margin-top: 4px;
+  padding: 7px 12px;
+  border: 1px solid #534636;
+  border-radius: 11px;
+  background: #211d17;
+  color: #f6ebd4;
+  text-align: left;
+  font-size: .78rem;
+}
+.story-share::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 4px);
+  width: 7px;
+  height: 7px;
+  border: solid #534636;
+  border-width: 1px 0 0 1px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.story-share small { display: block; color: #d3c4aa; font-size: .72rem; font-weight: 400; }
+.story-share strong { color: #ffd698; }
+@media (prefers-reduced-motion: no-preference) {
+  .story-actions { animation: story-appear .25s ease-out both; }
+  @keyframes story-appear { from { opacity: 0; translate: 0 4px; } }
 }
 .story-share svg { width: 18px; height: 18px; flex: none; }
 #story-status {
