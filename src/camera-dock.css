@@ -119,3 +119,33 @@
 @media (prefers-reduced-motion: reduce) {
   .camera-dock details[open] > :not(summary) { animation: none; }
 }
+
+.camera-dock { overflow-anchor: none; }
+#camera-viewport #live-photo { object-fit: contain; }
+#camera-viewport:has(#live-photo:not([hidden])) #viewfinder { visibility: hidden; }
+#camera-viewport:has(#live-photo:not([hidden])) .focus-mark { display: none; }
+.layout-progress {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px;
+  border: 1px solid #443c2c;
+  border-radius: 8px;
+  background: #191915;
+  color: #f5e6c7;
+}
+.layout-progress p { margin: 0; font-size: .78rem; }
+.layout-slots { display: grid; grid-template-columns: repeat(var(--columns), 48px); gap: 3px; }
+.layout-slot {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid #625742;
+  color: #e6d7b8;
+  font: .7rem ui-monospace,monospace;
+}
+.layout-slot[aria-current="step"] { border-color: var(--accent); color: var(--accent); }
+.layout-slot canvas { object-fit: cover; }

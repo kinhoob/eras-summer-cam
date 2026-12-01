@@ -35,6 +35,10 @@
             </div>
           </div>
         </div>
+        <section id="layout-progress" class="layout-progress" aria-label="Sequência de fotos" hidden>
+          <p id="layout-status" role="status"></p>
+          <div id="layout-slots" class="layout-slots"></div>
+        </section>
         <div class="source-actions">
           <button id="gallery" class="secondary gallery icon-button" aria-label="Escolher da galeria" title="Galeria"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></button>
           <div class="shutter-control">
@@ -67,8 +71,8 @@
         </label><button id="reset-exposure" class="secondary" type="button">Zerar</button></div>
         </details>
         <details name="camera-drawer" id="booth-drawer">
-          <summary>Cabine</summary>
-<fieldset id="booth" class="booth-options" aria-label="Layout da cabine"></fieldset>
+          <summary>Layout</summary>
+<fieldset id="booth" class="booth-options" aria-label="Layout de fotos"></fieldset>
         </details>
       </div>
       <div id="capture-controls" class="controls capture" hidden>
@@ -113,7 +117,7 @@
         </fieldset>
         <div class="exports">
           <button id="compare" class="secondary compare" aria-pressed="false" disabled>Ver original</button>
-          <button id="booth-after" class="secondary" hidden>Cabine · escolher layout</button>
+          <button id="booth-after" class="secondary" hidden>Escolher layout</button>
 
         </div>
       </div>

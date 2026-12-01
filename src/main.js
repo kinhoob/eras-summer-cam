@@ -7,7 +7,7 @@ import './result-panel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
-import { applyTreatment, cameras } from './treatments.js';
+import { cameras } from './treatments.js';
 import { boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
@@ -65,7 +65,8 @@ let showingOriginal = false;
 let stream;
 let facingMode = 'environment';
 let flashMode = 'off';
-let boothSeed;
+const layoutPhotos = [];
+const liveSource = document.createElement('canvas');
 let liveFrame;
 let liveSwipe;
 let zoom = 1;
@@ -142,7 +143,7 @@ function render(animate = false) {
     const scale = Math.min(1, 420 / Math.max(photo.width, photo.height));
     livePhoto.width = Math.max(1, Math.round(photo.width * scale));
     livePhoto.height = Math.max(1, Math.round(photo.height * scale));
-    livePhoto.getContext('2d').drawImage(photo, 0, 0, livePhoto.width, livePhoto.height);
+    livePhoto.getContext('2d', { alpha: false }).drawImage(photo, 0, 0, livePhoto.width, livePhoto.height);
     livePhoto.hidden = false;
   }
 }
@@ -195,10 +196,11 @@ function stopCamera() {
   cameraRequest++;
   releaseCamera();
   booth.disabled = exposure.disabled = false;
-  if (boothSeed) boothOff.checked = true;
+  layoutPhotos.length = 0;
   boothOff.disabled = false;
-  boothSeed = undefined;
+  liveFilter.disabled = false;
   viewfinder.hidden = capture.hidden = true;
+  updateLayoutSlots();
   photo.hidden = editor.hidden = false;
   shutter.disabled = false;
   shutterLabel.textContent = 'Abrir câmera';
@@ -323,8 +325,10 @@ function startLivePreview(request) {
   function draw(now) {
     if (request !== cameraRequest) return;
     if (now - last >= 80 && viewfinder.readyState >= 2) {
-      const context = drawCameraFrame(livePhoto, viewfinder, exposureBrightness(), 360);
-      applyTreatment(context, liveFilter.value, 0, 0, livePhoto.width, livePhoto.height);
+      drawCameraFrame(liveSource, viewfinder, exposureBrightness(), 360);
+      compose(livePhoto, liveSource, { ...photoLayout(), turns: 0, mirrored: false,
+        panX: .5, panY: .5, zoom: 1, filter: selectors.filter, frame: selectors.frame, maxEdge: 360,
+      });
       livePhoto.hidden = false;
       last = now;
     }
@@ -348,17 +352,48 @@ livePhoto.addEventListener('pointerup', event => {
   liveFilter.selectedIndex = next;
   selectors.selectFilter(liveFilter.value);
 });
+function updateLayoutSlots() {
+  const layout = boothLayouts[boothChoice()];
+  const panel = elements['layout-progress'];
+  const slots = elements['layout-slots'];
+  panel.hidden = !layout || viewfinder.hidden;
+  slots.replaceChildren();
+  if (panel.hidden) return;
+  slots.style.setProperty('--columns', layout.columns);
+  const remaining = layout.count - layoutPhotos.length;
+  elements['layout-status'].textContent = layoutPhotos.length === 0
+    ? 'Toque no disparador para tirar a primeira foto.'
+    : remaining === 1 ? 'Falta 1 foto.' : 'Faltam ' + remaining + ' fotos.';
+  for (let index = 0; index < layout.count; index++) {
+    const slot = document.createElement('div');
+    slot.className = 'layout-slot';
+    const source = layoutPhotos[index];
+    if (source) {
+      const thumbnail = document.createElement('canvas');
+      compose(thumbnail, source, { filter: selectors.filter, frame: selectors.frame, maxEdge: 110 });
+      thumbnail.setAttribute('aria-label', 'Foto ' + (index + 1) + ' capturada');
+      slot.append(thumbnail);
+    } else {
+      slot.textContent = String(index + 1);
+      if (index === layoutPhotos.length) slot.setAttribute('aria-current', 'step');
+    }
+    slots.append(slot);
+  }
+}
+
 function updateBoothLabel() {
   const layout = boothLayouts[boothChoice()];
-  shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : boothSeed ? `Tirar mais ${layout.count - 1} fotos`
-    : layout ? `Tirar ${layout.count} fotos` : 'Tirar foto';
+  shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : layout
+    ? 'Foto ' + Math.min(layout.count, layoutPhotos.length + 1) + ' de ' + layout.count
+    : 'Tirar foto';
+  updateLayoutSlots();
 }
 
 booth.addEventListener('change', updateBoothLabel);
 
 boothAfter.addEventListener('click', () => {
   if (!image || label !== 'Foto capturada') return;
-  boothSeed = image;
+  layoutPhotos.push(image);
   if (boothOff.checked) booth.querySelector('[value=strip3]').checked = true;
   elements['booth-drawer'].open = true;
   boothOff.disabled = true;
@@ -401,10 +436,10 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
     if (request !== cameraRequest) return;
     facingMode = opened.getVideoTracks()[0].getSettings().facingMode ?? requestedFacing;
     shutter.disabled = switchCamera.disabled = flashCamera.disabled = false;
-    booth.disabled = false;
+    booth.disabled = layoutPhotos.length > (boothOff.disabled ? 1 : 0);
     liveFilter.disabled = exposure.disabled = false;
     startLivePreview(request);
-    report(boothSeed ? 'A primeira foto já está na cabine. Escolha o layout e toque no disparador.' : '');
+    report();
   } catch {
     if (request !== cameraRequest) return;
     if (switching) {
@@ -495,30 +530,28 @@ shutter.addEventListener('click', async () => {
   }
   const request = cameraRequest;
   const layout = boothLayouts[boothChoice()];
-  const controls = [shutter, switchCamera, flashCamera, exposure, booth, liveFilter];
+  const controls = [shutter, switchCamera, flashCamera, exposure, liveFilter];
   controls.forEach(control => { control.disabled = true; });
+  booth.disabled = true;
   try {
-    const photos = boothSeed ? [boothSeed] : [];
-    const count = layout?.count ?? 1;
-    for (let index = photos.length; index < count; index++) {
-      if (layout) {
-        report(`Prepare-se para a foto ${index + 1} de ${count}.`);
-        await wait(1300);
-        if (request !== cameraRequest) return;
-      }
-      const captured = await captureFrame(request);
-      if (!captured || request !== cameraRequest) return;
-      photos.push(captured);
-      if (layout && animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
+    const captured = await captureFrame(request);
+    if (!captured || request !== cameraRequest) return;
+    if (layout && layoutPhotos.length + 1 < layout.count) {
+      layoutPhotos.push(captured);
+      updateBoothLabel();
+      if (animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
+      controls.forEach(control => { control.disabled = false; });
+      report();
+      return;
     }
-    const bitmap = await createImageBitmap(layout ? makeBoothPhoto(photos, layout) : photos[0]);
+    const bitmap = await createImageBitmap(layout ? makeBoothPhoto([...layoutPhotos, captured], layout) : captured);
     if (request !== cameraRequest) {
       bitmap.close();
       return;
     }
     photoRequest++;
     if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
-    setImage(bitmap, layout ? `Cabine · ${count} fotos` : 'Foto capturada');
+    setImage(bitmap, layout ? 'Layout · ' + layout.count + ' fotos' : 'Foto capturada');
     revealResult();
     if (animateShutter) revealPolaroid();
     report();
@@ -526,6 +559,7 @@ shutter.addEventListener('click', async () => {
     if (request !== cameraRequest) return;
     document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
+    booth.disabled = layoutPhotos.length > (boothOff.disabled ? 1 : 0);
     report('Não foi possível tirar a foto. Tente novamente.');
   }
 });
@@ -585,6 +619,7 @@ function updatePhotoOptions(event) {
   }
   if (editor.hidden) {
     if (cameraRail.contains(event.target) && image) refreshSelectors();
+    updateLayoutSlots();
     return;
   }
   if (aspectOptions.contains(event.target)) {
