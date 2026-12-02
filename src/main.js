@@ -60,9 +60,10 @@ const layoutEditStatus = elements['layout-edit-status'];
 for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
+const frameRail = elements['frame-options'];
 const aspectOptions = elements['aspect-options'];
 const signatureDate = elements['signature-date'];
-const selectors = createSelectors(cameraRail, elements['frame-options']);
+const selectors = createSelectors(cameraRail, frameRail);
 elements['selected-frame'].textContent = selectors.frameName;
 const galleryToast = elements['gallery-toast'];
 
