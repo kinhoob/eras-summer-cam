@@ -49,7 +49,7 @@
 .is-printing .camera-body { pointer-events: none; }
 
 /* This view becomes active after the paper animation has finished. */
-body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) {
+body.polaroid-result-open {
   & .masthead,
   & .collection,
   & .camera-body { display: none; }
@@ -225,11 +225,11 @@ body:has(#video-result:not([hidden])) .studio {
   max-width: none;
   max-height: none;
 }
-body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) .studio {
+body.polaroid-result-open .studio {
   width: min(100% - 24px, 650px);
   padding-top: 16px;
 }
-body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) .result-viewport {
+body.polaroid-result-open .result-viewport {
   height: min(66svh, 620px);
 }
 .result-header { margin: 0; }
@@ -242,3 +242,9 @@ body:has(#edit-controls:not([hidden]) #result-panel:not([hidden])) .result-viewp
 }
 .story-actions #retake { white-space: nowrap; }
 .story-actions #story-status { flex-basis: 100%; }
+
+.polaroid-result-open :is(.proportion-title, #aspect-options) { display: none; }
+.polaroid-result-open .proportion-row { justify-content: flex-end; }
+.polaroid-result-open:has(.camera-dock details[open]) .result-viewport { height: min(49svh, 520px); }
+.story-share[aria-disabled="true"] { opacity: 1; }
+.layout-edit-status { margin: 0 4px 5px; color: var(--muted); font-size: .76rem; }

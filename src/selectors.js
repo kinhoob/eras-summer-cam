@@ -34,6 +34,13 @@ function createRail(container, name, options) {
     title.className = 'option-title';
     title.textContent = text;
     label.append(input, sample, title);
+    if (name === 'frame-style') {
+      label.addEventListener('click', event => {
+        if (event.target === input) return;
+        event.preventDefault();
+        input.click();
+      });
+    }
     if (description) {
       const caption = document.createElement('span');
       caption.className = 'option-caption';

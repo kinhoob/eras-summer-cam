@@ -17,6 +17,7 @@ const elements = Object.fromEntries(
 const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
+const cameraBody = elements['camera-body'];
 const videoMode = elements['video-mode'];
 const videoResult = elements['video-result'];
 const recordedVideo = elements['recorded-video'];
@@ -55,7 +56,7 @@ for (const [value, { count, columns, name }] of Object.entries({
   booth.append(card);
 }
 const boothChoice = () => booth.querySelector(':checked').value;
-const boothAfter = elements['booth-after'];
+const layoutEditStatus = elements['layout-edit-status'];
 for (const [value, name] of cameras) liveFilter.add(new Option(name, value));
 const shutterLabel = elements['shutter-label'];
 const cameraRail = elements['camera-options'];
@@ -76,6 +77,8 @@ let facingMode = 'environment';
 let flashMode = 'off';
 const layoutPhotos = [];
 let editableLayout;
+let capturedPhotos = [];
+let capturedCrops = [];
 let cropIndex = 0;
 let layoutDrag;
 const layoutEditor = elements['layout-editor'];
@@ -128,7 +131,7 @@ function photoLayout() {
 function photoSource(maxCellWidth) {
   return editableLayout
     ? makeBoothPhoto(editableLayout.photos, editableLayout.layout, editableLayout.crops, maxCellWidth)
-    : image;
+    : capturedPhotos[0] ?? image;
 }
 
 function refreshSelectors() {
@@ -176,7 +179,8 @@ function invalidateExport() {
   const request = ++exportRequest;
   clearTimeout(exportTimer);
   result = null;
-  save.disabled = share.disabled = storyShare.disabled = true;
+  save.disabled = share.disabled = true;
+  storyShare.setAttribute('aria-disabled', 'true');
   return request;
 }
 
@@ -194,7 +198,8 @@ function queueExport() {
       const encoded = await encodePhoto(canvas);
       if (request !== exportRequest) return;
       result = encoded;
-      save.disabled = share.disabled = storyShare.disabled = false;
+      save.disabled = share.disabled = false;
+      storyShare.setAttribute('aria-disabled', 'false');
     } catch {
       if (request === exportRequest) report('Não foi possível preparar a foto para salvar.');
     } finally {
@@ -230,10 +235,10 @@ function stopCamera() {
   syncExposure(editEV);
   updateLayoutSlots();
   photo.hidden = editor.hidden = false;
-  boothAfter.hidden = resultPanel.hidden;
   shutter.disabled = false;
   updateBoothLabel();
   mode.textContent = label || 'Prévia';
+  setResultMode(!resultPanel.hidden);
   if (resultPanel.hidden) capture.before(dock);
   else resultPanel.after(dock);
   render();
@@ -245,7 +250,11 @@ function setImage(bitmap, newLabel, montage) {
   stopCamera();
   image?.close?.();
   image = bitmap;
+  capturedPhotos = montage?.photos ?? [];
+  capturedCrops = capturedPhotos.map(() => ({ x: .5, y: .5, zoom: 1 }));
   setLayoutEditor(montage);
+  layoutEditStatus.hidden = true;
+  if (!montage) booth.querySelector('[value=off]').checked = true;
   photoDate = new Intl.DateTimeFormat('pt-BR').format(new Date());
   label = newLabel;
   resultPanel.hidden = newLabel === 'Foto de demonstração';
@@ -258,7 +267,6 @@ function setImage(bitmap, newLabel, montage) {
     resultViewport.append(photo);
     resultPanel.after(dock);
   }
-  boothAfter.hidden = resultPanel.hidden;
   showingOriginal = false;
   turns = 0;
   mirrored = false;
@@ -279,7 +287,6 @@ async function revealPolaroid() {
     return;
   }
   const printedImage = image;
-  const cameraBody = elements.device.querySelector('.camera-body');
   const paperWindow = elements['camera-paper-window'];
   const print = document.createElement('canvas');
   print.width = photo.width;
@@ -289,6 +296,7 @@ async function revealPolaroid() {
   paperWindow.replaceChildren(print);
   print.style.setProperty('--paper-ratio', print.width + ' / ' + print.height);
   editor.hidden = true;
+  setResultMode(false);
   printTray.hidden = false;
   cameraBody.inert = true;
   elements.device.classList.add('is-printing');
@@ -345,6 +353,7 @@ async function revealPolaroid() {
       paperWindow.replaceChildren();
       elements.device.classList.remove('is-printing');
       editor.hidden = !viewfinder.hidden;
+      setResultMode(viewfinder.hidden && !resultPanel.hidden);
     }
   }
   if (printedImage === image && viewfinder.hidden) revealResult();
@@ -354,7 +363,13 @@ function revealScreen() {
   screen.scrollIntoView({ block: 'nearest' });
 }
 
+function setResultMode(active) {
+  cameraBody.hidden = active;
+  document.body.classList.toggle('polaroid-result-open', active);
+}
+
 function revealResult() {
+  setResultMode(true);
   elements['result-title'].focus({ preventScroll: true });
   resultPanel.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
@@ -439,10 +454,24 @@ function updateBoothLabel() {
   updateLayoutSlots();
 }
 
-booth.addEventListener('change', updateBoothLabel);
-
-boothAfter.addEventListener('click', () => {
-  if (!resultPanel.hidden) openCamera();
+booth.addEventListener('change', () => {
+  if (editor.hidden || resultPanel.hidden || !image) {
+    updateBoothLabel();
+    return;
+  }
+  const layout = boothLayouts[boothChoice()];
+  const sources = capturedPhotos.length ? capturedPhotos : [image];
+  setLayoutEditor(layout && { photos: sources.slice(0, layout.count), layout });
+  aspectOptions.querySelector('[value=native]').checked = true;
+  panX = panY = .5;
+  updateZoom(1);
+  const missing = layout ? Math.max(0, layout.count - sources.length) : 0;
+  layoutEditStatus.hidden = missing === 0;
+  layoutEditStatus.textContent = missing === 1 ? '1 espaço livre' : missing + ' espaços livres';
+  showingOriginal = false;
+  render(true);
+  refreshSelectors();
+  queueExport();
 });
 
 async function openCamera(requestedFacing = facingMode, switching = false) {
@@ -457,8 +486,8 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   shutter.disabled = true;
   mode.textContent = 'Câmera ao vivo';
   photo.hidden = editor.hidden = true;
+  setResultMode(false);
   viewfinder.hidden = capture.hidden = false;
-  boothAfter.hidden = true;
   syncExposure(captureEV);
   cameraViewport.dataset.frame = selectors.frame;
   viewfinder.style.filter = 'brightness(' + exposureBrightness() + ')';
@@ -945,7 +974,8 @@ function setLayoutEditor(montage) {
   choices.replaceChildren();
   layoutDrag = undefined;
   if (!montage) return;
-  montage.crops = montage.photos.map(() => ({ x: .5, y: .5, zoom: 1 }));
+  if (!capturedCrops.length) capturedCrops = [{ x: .5, y: .5, zoom: 1 }];
+  montage.crops = capturedCrops;
   montage.photos.forEach((_, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1036,7 +1066,10 @@ function savePhoto() {
 
 async function sharePhoto(stories = false) {
   const current = result;
-  if (!current) return;
+  if (!current) {
+    if (stories) showStoryStatus('A foto ainda está sendo preparada. Tente novamente em instantes.');
+    return;
+  }
   try {
     if (navigator.canShare?.({ files: [current] })) {
       if (stories) showStoryStatus('Escolha Instagram Stories se aparecer. Se a opção não estiver disponível, baixe a foto e abra pelo Instagram.');
