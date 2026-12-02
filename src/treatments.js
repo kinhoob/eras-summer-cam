@@ -1,62 +1,62 @@
 const profiles = {
   film: {
-    curve: [9, 47, 128, 207, 248], saturation: 1.16, vibrance: .28, warmth: 13, grain: 22, size: 1.45, vignette: .12,
-    shadows: [1, 2, 3], highlights: [7, 3, -6], glow: 4, leak: 10,
+    curve: [10, 41, 133, 220, 249], saturation: 1.08, vibrance: .24, warmth: 9, grain: 21, size: 1.55, vignette: .14,
+    shadows: [2, 3, 0], highlights: [12, 5, -10], glow: 5, leak: 9, sky: .08, foliage: .09,
   },
   digital: {
-    curve: [1, 36, 138, 224, 253], saturation: 1.19, vibrance: .17, warmth: 5, grain: 8, size: .85, vignette: .08,
-    shadows: [-7, 1, 8], highlights: [5, 2, -2], glow: 3,
+    curve: [0, 29, 146, 232, 255], saturation: 1.06, vibrance: .12, warmth: 1, grain: 7, size: .78, vignette: .06,
+    shadows: [-7, 0, 9], highlights: [3, 1, 0], glow: 3, sky: .28, reds: .12,
   },
   golden: {
-    curve: [20, 62, 141, 204, 250], saturation: 1.03, vibrance: .22, warmth: 13, grain: 15, size: 1.2, vignette: .08,
-    shadows: [-3, 3, 6], highlights: [8, 4, -8], glow: 5, streak: 11,
+    curve: [26, 76, 151, 210, 248], saturation: .73, vibrance: .18, warmth: 12, grain: 13, size: 1.25, vignette: .045,
+    shadows: [4, -1, 7], highlights: [13, 8, -7], glow: 6, streak: 6, sky: -.12, foliage: -.14,
   },
   mono: {
-    curve: [5, 29, 120, 215, 251], saturation: 0, grain: 25, size: 1.65, vignette: .16,
-    shadows: [0, 0, 0], highlights: [0, 0, 0],
+    curve: [2, 26, 116, 221, 254], saturation: 0, grain: 29, size: 1.7, vignette: .17,
+    shadows: [0, 0, 0], highlights: [0, 0, 0], sky: -.27, reds: .14,
   },
   reflex: {
-    curve: [7, 43, 133, 207, 247], saturation: 1.10, vibrance: .29, warmth: 11, grain: 13, size: 1, vignette: .065,
-    shadows: [-6, 3, 7], highlights: [6, 4, -6], glow: 3,
+    curve: [5, 40, 126, 204, 248], saturation: .96, vibrance: .23, warmth: 5, grain: 15, size: 1.12, vignette: .08,
+    shadows: [-5, 4, 2], highlights: [8, 5, -4], glow: 2, foliage: .22, sky: -.08,
   },
   cine: {
-    curve: [11, 34, 124, 205, 242], saturation: .94, vibrance: .24, warmth: 8, grain: 22, size: 1.4, vignette: .16,
-    shadows: [-14, 6, 15], highlights: [9, 3, -7], glow: 5, streak: 19,
+    curve: [17, 38, 117, 200, 238], saturation: .76, vibrance: .16, warmth: 6, grain: 25, size: 1.5, vignette: .2,
+    shadows: [-17, 9, 19], highlights: [14, 3, -9], glow: 5, streak: 15, sky: .12,
   },
   toy: {
-    curve: [5, 32, 132, 220, 247], saturation: 1.23, vibrance: .22, warmth: 15, grain: 21, size: 1.6, vignette: .26,
-    shadows: [6, -4, 10], highlights: [9, 3, -8], glow: 5, leak: 23,
+    curve: [4, 32, 135, 222, 249], saturation: 1.23, vibrance: .2, warmth: 10, grain: 22, size: 1.62, vignette: .34,
+    shadows: [12, -8, 17], highlights: [9, 2, -7], glow: 5, leak: 24, reds: .20, sky: .13,
   },
   midnight: {
-    curve: [4, 28, 103, 182, 241], saturation: .72, grain: 10, size: .85, vignette: .19,
-    shadows: [-23, 9, 35], highlights: [-25, 4, 19], warmth: -15,
+    curve: [2, 20, 94, 173, 231], saturation: .68, vibrance: .1, warmth: -12, grain: 14, size: .95, vignette: .22,
+    shadows: [-23, 13, 32], highlights: [-12, 9, 20], sky: .19,
   },
   redscale: {
-    curve: [7, 38, 133, 213, 246], saturation: .53, grain: 24, size: 1.45, vignette: .17,
-    shadows: [21, -6, -21], highlights: [20, 5, -37], warmth: 37, leak: 7,
+    curve: [11, 42, 132, 214, 246], saturation: .43, grain: 26, size: 1.55, vignette: .19,
+    shadows: [25, -8, -21], highlights: [22, 6, -37], warmth: 33, leak: 6, sky: -.24, reds: .16,
   },
   infrared: {
-    curve: [11, 43, 137, 218, 249], saturation: 1.12, grain: 11, size: 1, vignette: .07,
-    shadows: [3, 1, 11], highlights: [5, 2, 5], foliageShift: 1.7,
+    curve: [9, 38, 134, 218, 249], saturation: .95, vibrance: .12, grain: 13, size: 1.08, vignette: .08,
+    shadows: [3, -1, 12], highlights: [6, 1, 4], foliageShift: 1.55, sky: -.16,
   },
   chrome: {
-    curve: [7, 38, 135, 222, 249], saturation: 1.12, vibrance: .24, warmth: -8, grain: 8, size: .8, vignette: .055,
-    shadows: [-5, 2, 11], highlights: [4, 2, 7],
+    curve: [12, 49, 143, 222, 253], saturation: .77, vibrance: .19, warmth: -7, grain: 6, size: .8, vignette: .04,
+    shadows: [-8, 2, 13], highlights: [1, 3, 8], sky: .15, foliage: -.12,
   },
 };
 
 export const cameras = [
-  ['film', 'Descartável', 'Quente e vibrante', 'disposable'],
-  ['digital', 'Compacta CCD', 'Contraste e flash', 'compact'],
-  ['reflex', 'Reflex 35 mm', 'Âmbar e contraste', 'reflex'],
-  ['golden', 'Instantânea', 'Dourado suave', 'instant'],
-  ['cine', 'Super 8', 'Sombras azuladas', 'cine'],
-  ['toy', 'Câmera toy', 'Vinheta e luz', 'toy'],
-  ['mono', 'Telêmetro P&B', 'Prata e grão', 'rangefinder'],
+  ['film', 'Descartável', 'Sol quente e grão de filme', 'disposable'],
+  ['digital', 'Compacta CCD', 'Flash limpo e azuis vivos', 'compact'],
+  ['reflex', 'Reflex 35 mm', 'Verdes densos e luz âmbar', 'reflex'],
+  ['golden', 'Instantânea', 'Dourado suave e pretos lavados', 'instant'],
+  ['cine', 'Super 8', 'Sombras ciano e grão de cinema', 'cine'],
+  ['toy', 'Câmera toy', 'Magenta, cor viva e vinheta', 'toy'],
+  ['mono', 'Telêmetro P&B', 'Preto e branco com grão grosso', 'rangefinder'],
   ['midnight', 'CCD Noturna', 'Ciano e sombras profundas', 'compact'],
   ['redscale', '35 mm Redscale', 'Vermelho e cobre', 'reflex'],
   ['infrared', 'SLR Infravermelha', 'Verdes em rosa', 'reflex'],
-  ['chrome', 'Touch Cromado', 'Azul frio e luz limpa', 'compact'],
+  ['chrome', 'Touch Cromado', 'Azul prateado e cores suaves', 'compact'],
   ['plain', 'Original', 'Sem tratamento', 'original'],
 ];
 
@@ -105,6 +105,10 @@ export function applyTreatment(context, name, left, top, width, height) {
   const glow = profile.glow ?? 0;
   const leak = profile.leak ?? 0;
   const streak = profile.streak ?? 0;
+  const sky = profile.sky ?? 0;
+  const greens = profile.foliage ?? 0;
+  const reds = profile.reds ?? 0;
+  const edgeLightByX = Float32Array.from({ length: width }, (_, x) => leak * (1 - x / width) ** 8);
   const lightBand = Float32Array.from({ length: width }, (_, x) => {
     const position = x / width;
     const broad = (position - .74) / .12;
@@ -127,16 +131,23 @@ export function applyTreatment(context, name, left, top, width, height) {
       const vignette = 1 - profile.vignette * ((falloffX[x] + falloffY) * 2);
       const grain = grainSample(grainX[x], grainY) * profile.grain * (.42 + .58 * (1 - light));
       const glowAmount = glow * highlight * light;
-      const edgeLight = leak * (1 - x / width) ** 8 * leakY;
-      const luminance = tone[input] * vignette + grain + glowAmount * .5;
+      const edgeLight = edgeLightByX[x] * leakY;
+      const blueDominance = Math.max(0, blue - Math.max(red, green));
+      const greenDominance = Math.max(0, green - Math.max(red, blue));
+      const redDominance = Math.max(0, red - Math.max(green, blue));
+      const luminance = (tone[input] - blueDominance * Math.abs(sky) * .32) * vignette + grain + glowAmount * .5;
       const haze = lightBand[x] * leakY * (1 - .7 * light);
       const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
       const color = saturation + vibrance * (1 - chroma / 255);
       const warm = warmth * 4 * light * (1 - light);
-      const foliage = Math.max(0, green - Math.max(red, blue)) * foliageShift;
-      data[i] = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm + foliage * 1.1;
-      data[i + 1] = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3 - foliage * .63;
-      data[i + 2] = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55 + foliage * .78;
+      const foliage = greenDominance * foliageShift;
+      const blueGrade = blueDominance * sky;
+      const greenGrade = greenDominance * greens;
+      const redGrade = redDominance * reds;
+      const monoMix = saturation === 0 ? redGrade + blueGrade : 0;
+      data[i] = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm + foliage * 1.1 + monoMix + (saturation === 0 ? 0 : redGrade * .55 - blueGrade * .28);
+      data[i + 1] = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3 - foliage * .63 + monoMix + (saturation === 0 ? 0 : greenGrade * .55 - redGrade * .12);
+      data[i + 2] = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55 + foliage * .78 + monoMix + (saturation === 0 ? 0 : blueGrade * .85 - greenGrade * .35 - redGrade * .19);
     }
   }
   context.putImageData(pixels, left, top);
