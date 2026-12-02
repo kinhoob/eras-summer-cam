@@ -7,7 +7,7 @@ import './result-panel.css';
 import { compose, encodePhoto, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
-import { cameras } from './treatments.js';
+import { cameras, defaultGrainStrength } from './treatments.js';
 import { canRecordVideo, startFilteredRecording } from './video-recording.js';
 import { boothCrop, boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
@@ -33,7 +33,10 @@ const capture = elements['capture-controls'];
 const dock = elements['camera-dock'];
 const switchCamera = elements['switch-camera'];
 const flashCamera = elements['flash-camera'];
-const { exposure } = elements;
+const { exposure, grain } = elements;
+const grainValue = elements['grain-value'];
+grain.value = String(defaultGrainStrength * 100);
+grainValue.value = grain.value + '%';
 const exposureValue = elements['exposure-value'];
 const livePhoto = elements['live-photo'];
 const liveFilter = elements['live-filter'];
@@ -126,6 +129,7 @@ function photoLayout() {
   return {
     turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
     date: signatureDate.checked ? photoDate : '', exposureEV: Number(editEV),
+    grainStrength: Number(grain.value) / 100,
   };
 }
 
@@ -381,8 +385,9 @@ function paintViewfinder() {
   if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
   const size = isVideoMode() ? 540 : 360;
   drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
+  const { aspect, grainStrength } = photoLayout();
   compose(livePhoto, liveSource, {
-    aspect: photoLayout().aspect, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
+    aspect, grainStrength, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
   });
   livePhoto.hidden = false;
   recording?.writeFrame();
@@ -640,6 +645,18 @@ function syncExposure(value) {
   exposure.value = value;
   exposureValue.value = Number(value).toLocaleString('pt-BR') + ' EV';
 }
+
+grain.addEventListener('input', () => {
+  grainValue.value = grain.value + '%';
+  if (!viewfinder.hidden) {
+    paintViewfinder();
+  } else if (image) {
+    showingOriginal = false;
+    render();
+    queueExport();
+  }
+});
+grain.addEventListener('change', () => { if (image) refreshSelectors(); });
 
 exposure.addEventListener('input', () => {
   syncExposure(exposure.value);

@@ -146,11 +146,11 @@ export function createSelectors(cameraRail, frameRail) {
       if (choice && !choice.input.checked) choice.input.click();
     },
     refresh(image, layout) {
-      const { turns, mirrored } = layout;
-      const orientation = turns + ':' + mirrored;
+      const { turns, mirrored, grainStrength } = layout;
+      const orientation = turns + ':' + mirrored + ':' + grainStrength;
       if (thumbnailImage !== image || thumbnailOrientation !== orientation) {
         for (const { input, thumbnail } of cameraChoices) {
-          compose(thumbnail, image, { filter: input.value, frame: 'ivory', turns, mirrored, maxEdge: 152 });
+          compose(thumbnail, image, { filter: input.value, frame: 'ivory', turns, mirrored, grainStrength, maxEdge: 152 });
         }
         thumbnailImage = image;
         thumbnailOrientation = orientation;

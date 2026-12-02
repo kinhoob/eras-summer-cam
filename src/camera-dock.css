@@ -81,7 +81,8 @@
   box-shadow: 0 0 0 1px #191b17;
 }
 .camera-dock .frame-tray .option-sample { height: 58px; }
-.exposure-panel { display: flex; gap: 6px; align-items: center; background: #26251e; border-radius: 8px; padding: 4px; }
+.exposure-panel { display: grid; gap: 4px; background: #26251e; border-radius: 8px; padding: 4px; }
+.exposure-row { display: flex; gap: 6px; align-items: center; }
 .booth-options {
   border: 0;
   padding: 3px;

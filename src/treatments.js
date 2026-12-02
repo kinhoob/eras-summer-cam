@@ -86,7 +86,9 @@ function grainSample(x, y) {
   return ((mixed & 255) + ((mixed >>> 8) & 255)) / 255 - 1;
 }
 
-export function applyTreatment(context, name, left, top, width, height) {
+export const defaultGrainStrength = .4;
+
+export function applyTreatment(context, name, left, top, width, height, grainStrength = defaultGrainStrength) {
   const profile = profiles[name];
   if (!profile) return;
   const tone = curves[name];
@@ -94,6 +96,7 @@ export function applyTreatment(context, name, left, top, width, height) {
   const data = pixels.data;
   const edge = Math.max(width, height);
   const grainScale = 900 / (edge * profile.size);
+  const grainAmount = profile.grain * grainStrength;
   const grainX = Int32Array.from({ length: width }, (_, x) => Math.round(x * grainScale));
   const falloffX = Float32Array.from({ length: width }, (_, x) => ((x + .5) / width - .5) ** 2);
   const saturation = profile.saturation;
@@ -129,7 +132,7 @@ export function applyTreatment(context, name, left, top, width, height) {
       const shadow = (1 - light) ** 2;
       const highlight = light ** 2;
       const vignette = 1 - profile.vignette * ((falloffX[x] + falloffY) * 2);
-      const grain = grainSample(grainX[x], grainY) * profile.grain * (.42 + .58 * (1 - light));
+      const grain = grainAmount ? grainSample(grainX[x], grainY) * grainAmount * (.42 + .58 * (1 - light)) : 0;
       const glowAmount = glow * highlight * light;
       const edgeLight = edgeLightByX[x] * leakY;
       const blueDominance = Math.max(0, blue - Math.max(red, green));
