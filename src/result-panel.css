@@ -277,3 +277,14 @@ body.polaroid-result-open .result-viewport {
   font: inherit;
 }
 .story-share { min-height: 44px; text-decoration: none; }
+
+.video-render-source {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  bottom: 0;
+  left: 0;
+  opacity: .01;
+  pointer-events: none;
+}
+#video-edit-status { align-self: center; margin: 0; color: var(--muted); font-size: .75rem; }

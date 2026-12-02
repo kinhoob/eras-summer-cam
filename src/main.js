@@ -8,7 +8,7 @@ import { compose, encodePhoto, frames, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { cameras, defaultGrainStrength } from './treatments.js';
-import { canRecordVideo, startFilteredRecording } from './video-recording.js';
+import { canRecordVideo, renderRecording, startFilteredRecording, startStreamRecording } from './video-recording.js';
 import { boothCrop, boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
@@ -24,6 +24,13 @@ const videoFrame = elements['video-frame'];
 const videoResult = elements['video-result'];
 const recordedVideo = elements['recorded-video'];
 const downloadVideo = elements['download-video'];
+const recordedFilter = elements['recorded-filter'];
+const recordedFrame = elements['recorded-frame'];
+const applyVideoStyle = elements['apply-video-style'];
+const videoEditStatus = elements['video-edit-status'];
+let rawVideo;
+let videoStyleSettings;
+let videoRender;
 let recording;
 let videoUrl;
 const cameraViewport = elements['camera-viewport'];
@@ -69,8 +76,14 @@ const frameRail = elements['frame-options'];
 const aspectOptions = elements['aspect-options'];
 const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, frameRail);
-for (const [value, name] of cameras) videoFilter.add(new Option(name, value));
-for (const { id, name } of frames) videoFrame.add(new Option(name, id));
+for (const [value, name] of cameras) {
+  videoFilter.add(new Option(name, value));
+  recordedFilter.add(new Option(name, value));
+}
+for (const { id, name } of frames) {
+  videoFrame.add(new Option(name, id));
+  recordedFrame.add(new Option(name, id));
+}
 videoFilter.value = selectors.filter;
 videoFrame.value = selectors.frame;
 videoFilter.addEventListener('change', () => selectors.selectFilter(videoFilter.value));
@@ -573,6 +586,10 @@ function setRecordingControls(active) {
 }
 
 function clearVideoResult() {
+  videoRender?.abort();
+  videoRender = undefined;
+  rawVideo = undefined;
+  videoEditStatus.textContent = '';
   videoResult.hidden = true;
   dock.hidden = false;
   recordedVideo.pause();
@@ -613,25 +630,43 @@ async function beginRecording() {
   }
   let current;
   try {
-    current = startFilteredRecording(livePhoto);
+    const styled = startFilteredRecording(livePhoto);
+    let source;
+    try {
+      source = startStreamRecording(stream);
+    } catch {
+      // Some devices allow a single encoder. Keep the styled clip usable.
+    }
+    const original = source?.finished.catch(() => undefined);
+    current = {
+      writeFrame: styled.writeFrame,
+      stop() { styled.stop(); source?.stop(); },
+    };
     recording = current;
+    videoStyleSettings = photoLayout();
     setRecordingControls(true);
     mode.textContent = 'Gravando';
     report();
-    const blob = await current.finished;
+    const blob = await styled.finished;
+    source?.stop();
+    const raw = await original;
     if (recording !== current) return;
     recording = undefined;
     stopCamera();
     clearVideoResult();
-    videoUrl = URL.createObjectURL(blob);
-    recordedVideo.src = downloadVideo.href = videoUrl;
-    downloadVideo.download = 'eras-summer-cam.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
+    rawVideo = raw;
+    recordedFilter.value = selectors.filter;
+    recordedFrame.value = selectors.frame;
+    recordedFilter.disabled = recordedFrame.disabled = applyVideoStyle.disabled = !rawVideo;
+    if (!rawVideo) videoEditStatus.textContent = 'Este dispositivo salvou o vídeo com as escolhas da gravação.';
+    showVideoBlob(blob);
     editor.hidden = dock.hidden = true;
     videoResult.hidden = false;
     elements['video-title'].focus({ preventScroll: true });
     videoResult.scrollIntoView({ block: 'start' });
   } catch {
     if (current && recording !== current) return;
+    current?.stop();
     recording = undefined;
     setRecordingControls(false);
     shutter.disabled = false;
@@ -639,6 +674,45 @@ async function beginRecording() {
     report('Não foi possível salvar a gravação. Tente gravar novamente.');
   }
 }
+
+function showVideoBlob(blob) {
+  recordedVideo.pause();
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(blob);
+  recordedVideo.src = downloadVideo.href = videoUrl;
+  downloadVideo.download = 'eras-summer-cam.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
+}
+
+applyVideoStyle.addEventListener('click', async () => {
+  if (!rawVideo || videoRender) return;
+  const controller = new AbortController();
+  videoRender = controller;
+  recordedVideo.pause();
+  recordedFilter.disabled = recordedFrame.disabled = applyVideoStyle.disabled = true;
+  videoEditStatus.textContent = 'Aplicando ao vídeo…';
+  const filter = recordedFilter.value;
+  const frame = recordedFrame.value;
+  const input = document.createElement('canvas');
+  try {
+    const blob = await renderRecording(rawVideo, (canvas, video) => {
+      drawCameraFrame(input, video, 1, 540);
+      compose(canvas, input, {
+        ...videoStyleSettings, filter, frame, maxEdge: 540, turns: 0, mirrored: false,
+        date: '', zoom: 1, exposureEV: 0,
+      });
+    }, controller.signal);
+    if (videoRender !== controller) return;
+    showVideoBlob(blob);
+    videoEditStatus.textContent = 'Edição aplicada.';
+  } catch {
+    if (videoRender === controller) videoEditStatus.textContent = 'Não foi possível aplicar a edição. Tente novamente.';
+  } finally {
+    if (videoRender === controller) {
+      videoRender = undefined;
+      recordedFilter.disabled = recordedFrame.disabled = applyVideoStyle.disabled = false;
+    }
+  }
+});
 
 function exposureBrightness() {
   return 2 ** Number(captureEV);
@@ -1115,14 +1189,43 @@ function showStoryStatus(message) {
 
 save.addEventListener('click', savePhoto);
 share.addEventListener('click', sharePhoto);
-storyShare.addEventListener('click', event => {
-  if (!result) {
-    event.preventDefault();
+async function copyStoryImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    return await new Promise((resolve, reject) => canvas.toBlob(
+      blob => blob ? resolve(blob) : reject(new Error('Foto indisponível')), 'image/png',
+    ));
+  } finally {
+    bitmap.close();
+  }
+}
+
+storyShare.addEventListener('click', async event => {
+  event.preventDefault();
+  const current = result;
+  if (!current) {
     showStoryStatus('A foto ainda está sendo preparada. Tente novamente em instantes.');
     return;
   }
-  download(result);
-  showStoryStatus('Abra seu Story no Instagram e selecione a Polaroide baixada.');
+  const instagram = storyShare.href;
+  let copied = false;
+  if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+    try {
+      const png = copyStoryImage(current);
+      png.catch(() => {});
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      copied = true;
+    } catch {
+      // The downloaded image remains available when copying is unavailable.
+    }
+  }
+  download(current);
+  showStoryStatus(copied ? 'Polaroide copiada e baixada. Se o Story aceitar colar, use a cópia. Você também pode escolher a foto na galeria.' : 'Abra seu Story no Instagram e selecione a Polaroide baixada.');
+  window.location.assign(instagram);
 });
 
 loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
