@@ -4,7 +4,7 @@ import './camera-body.css';
 import './carousel.css';
 import './camera-dock.css';
 import './result-panel.css';
-import { compose, encodePhoto, loadSignature } from './composition.js';
+import { compose, encodePhoto, frames, loadSignature } from './composition.js';
 import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { cameras, defaultGrainStrength } from './treatments.js';
@@ -19,6 +19,8 @@ const { gallery, file, status, mode, screen, photo, viewfinder,
 const editor = elements['edit-controls'];
 const cameraBody = elements['camera-body'];
 const videoMode = elements['video-mode'];
+const videoFilter = elements['video-filter'];
+const videoFrame = elements['video-frame'];
 const videoResult = elements['video-result'];
 const recordedVideo = elements['recorded-video'];
 const downloadVideo = elements['download-video'];
@@ -67,6 +69,12 @@ const frameRail = elements['frame-options'];
 const aspectOptions = elements['aspect-options'];
 const signatureDate = elements['signature-date'];
 const selectors = createSelectors(cameraRail, frameRail);
+for (const [value, name] of cameras) videoFilter.add(new Option(name, value));
+for (const { id, name } of frames) videoFrame.add(new Option(name, id));
+videoFilter.value = selectors.filter;
+videoFrame.value = selectors.frame;
+videoFilter.addEventListener('change', () => selectors.selectFilter(videoFilter.value));
+videoFrame.addEventListener('change', () => selectors.selectFrame(videoFrame.value));
 elements['selected-frame'].textContent = selectors.frameName;
 const galleryToast = elements['gallery-toast'];
 
@@ -452,6 +460,7 @@ function updateLayoutSlots() {
 
 function updateBoothLabel() {
   const layout = boothLayouts[boothChoice()];
+  elements['video-options'].hidden = !isVideoMode() || viewfinder.hidden;
   videoMode.disabled = Boolean(recording) || layoutPhotos.length > 0;
   shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : isVideoMode()
     ? (recording ? 'Parar gravação' : 'Gravar vídeo') : layout
@@ -818,6 +827,8 @@ file.addEventListener('change', () => {
 
 function updatePhotoOptions(event) {
   if (event.target === zoomInput) return;
+  videoFilter.value = selectors.filter;
+  videoFrame.value = selectors.frame;
   cameraViewport.dataset.frame = selectors.frame;
   elements['selected-frame'].textContent = selectors.frameName;
   if (cameraRail.contains(event.target)) {
@@ -1082,15 +1093,11 @@ function savePhoto() {
   if (result) download(result);
 }
 
-async function sharePhoto(stories = false) {
+async function sharePhoto() {
   const current = result;
-  if (!current) {
-    if (stories) showStoryStatus('A foto ainda está sendo preparada. Tente novamente em instantes.');
-    return;
-  }
+  if (!current) return;
   try {
     if (navigator.canShare?.({ files: [current] })) {
-      if (stories) showStoryStatus('Escolha Instagram Stories se aparecer. Se a opção não estiver disponível, baixe a foto e abra pelo Instagram.');
       await navigator.share({ files: [current] });
       return;
     }
@@ -1098,8 +1105,7 @@ async function sharePhoto(stories = false) {
     if (error.name === 'AbortError') return;
   }
   download(current);
-  if (stories) showStoryStatus('Foto baixada. No Instagram, abra seu Story e selecione a Polaroide da galeria.');
-  else report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
+  report('Baixamos a foto para você compartilhar pelo aplicativo que preferir.');
 }
 
 function showStoryStatus(message) {
@@ -1108,8 +1114,16 @@ function showStoryStatus(message) {
 }
 
 save.addEventListener('click', savePhoto);
-share.addEventListener('click', () => sharePhoto());
-storyShare.addEventListener('click', () => sharePhoto(true));
+share.addEventListener('click', sharePhoto);
+storyShare.addEventListener('click', event => {
+  if (!result) {
+    event.preventDefault();
+    showStoryStatus('A foto ainda está sendo preparada. Tente novamente em instantes.');
+    return;
+  }
+  download(result);
+  showStoryStatus('Abra seu Story no Instagram e selecione a Polaroide baixada.');
+});
 
 loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
   if (!response.ok) throw new Error('Foto de demonstração indisponível');

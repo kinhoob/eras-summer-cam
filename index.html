@@ -36,6 +36,10 @@
             </div>
           </div>
         </div>
+        <div id="video-options" class="video-options" hidden>
+          <label for="video-filter">Filtro<select id="video-filter"></select></label>
+          <label for="video-frame">Moldura<select id="video-frame"></select></label>
+        </div>
         <section id="layout-progress" class="layout-progress" aria-label="Sequência de fotos" hidden>
           <p id="layout-status" role="status"></p>
           <div id="layout-slots" class="layout-slots"></div>
@@ -112,12 +116,12 @@
           </div>
           <div id="result-viewport" class="result-viewport"></div>
           <div class="story-actions">
-            <button id="share-story" class="secondary story-share" type="button" aria-describedby="story-status" aria-disabled="true">
+            <a id="share-story" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="secondary story-share" aria-describedby="story-status" aria-disabled="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
                 <rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".7" fill="currentColor" stroke="none"/>
               </svg>
               <span>Compartilhe no Instagram <small>e marque a <strong>@eraslabel</strong></small></span>
-            </button>
+            </a>
             <button id="retake" class="primary" type="button">Nova foto</button>
             <p id="story-status" role="status" hidden></p>
           </div>

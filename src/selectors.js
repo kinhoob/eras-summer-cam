@@ -145,6 +145,10 @@ export function createSelectors(cameraRail, frameRail) {
       const choice = cameraChoices.find(({ input }) => input.value === value);
       if (choice && !choice.input.checked) choice.input.click();
     },
+    selectFrame(value) {
+      const choice = frameChoices.find(({ input }) => input.value === value);
+      if (choice && !choice.input.checked) choice.input.click();
+    },
     refresh(image, layout) {
       const { turns, mirrored, grainStrength } = layout;
       const orientation = turns + ':' + mirrored + ':' + grainStrength;
