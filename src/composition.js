@@ -1,3 +1,4 @@
+import { launchDateLabel } from './launch.js';
 import { applyTreatment } from './treatments.js';
 import { drawDateStamp } from './date-stamp.js';
 
@@ -20,6 +21,7 @@ export const frames = [
   { id: 'contact', name: 'Negativo 35 mm', paper: '#23201f', ink: '#ffc17d', border: .10, footer: .19, detail: 'perforations', dark: true },
   { id: 'postal', name: 'Cartão-postal', paper: '#eadab9', ink: '#544529', border: .075, footer: .22, detail: 'keyline' },
   { id: 'awning', name: 'Listras de praia', paper: '#f7e9ca', ink: '#174854', border: .095, footer: .23, detail: 'awning' },
+  { id: 'aqua', name: 'Aqua Splash', paper: '#85ced1', ink: '#133c43', border: .065, footer: .21, detail: 'keyline' },
   { id: 'terracotta', name: 'Terracota', paper: '#924a39', ink: '#fff1d8', border: .065, footer: .21, detail: 'terracotta', dark: true },
 ];
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));
@@ -127,15 +129,18 @@ export function compose(canvas, image, {
       context.fillText('ERAS', left, logoCenter, width * .3);
     }
     context.font = `italic ${size * .83}px Georgia, serif`;
-    context.fillText('est. 2025', left, footerTop + footer * .65, width * .34);
+    context.fillText('est. 2025', left, footerTop + footer * .52, width * .34);
     context.font = `600 ${size}px ui-monospace, monospace`;
     context.textAlign = 'right';
-    context.fillText("SUMMER ERAS 27'", right, footerTop + footer * .52, width * .55);
+    context.fillText('SUMMER ARCHIVES', right, footerTop + footer * (launchDateLabel ? .26 : .43), width * .6);
+    if (launchDateLabel) {
+      context.font = '600 ' + size * .83 + 'px ui-monospace, monospace';
+      context.fillText(launchDateLabel, right, footerTop + footer * .49, width * .6);
+    }
     context.save();
-    context.globalAlpha = .72;
     context.textAlign = 'center';
-    context.font = `${size * .62}px ui-monospace, monospace`;
-    context.fillText('www.eraslabel.com', canvas.width / 2, footerTop + footer * .81, width * .46);
+    context.font = '700 ' + size * 1.35 + 'px ui-monospace, monospace';
+    context.fillText('eraslabel.com', canvas.width / 2, footerTop + footer * .80, width * .78);
     context.restore();
   }
   return { travelX, travelY };
@@ -144,7 +149,7 @@ export function compose(canvas, image, {
 export function encodePhoto(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => {
-      if (blob) resolve(new File([blob], 'eras-summer-cam.jpg', { type: blob.type }));
+      if (blob) resolve(new File([blob], 'eras-summer-archives.jpg', { type: blob.type }));
       else reject(new Error('Falha ao exportar'));
     }, 'image/jpeg', .94);
   });

@@ -1,3 +1,4 @@
+import { launchDateLabel, vipUrl } from './launch.js';
 import './styles.css';
 import './camera-skins.css';
 import './camera-body.css';
@@ -17,6 +18,16 @@ const elements = Object.fromEntries(
 const { gallery, file, status, mode, screen, photo, viewfinder,
   shutter, cancel, compare, save, share, rotate, mirror } = elements;
 const editor = elements['edit-controls'];
+if (launchDateLabel) {
+  for (const date of document.querySelectorAll('[data-launch-date]')) {
+    date.textContent = 'Lançamento · ' + launchDateLabel;
+    date.hidden = false;
+  }
+}
+if (vipUrl) {
+  elements['launch-vip'].href = vipUrl;
+  elements['launch-vip'].hidden = false;
+}
 const cameraBody = elements['camera-body'];
 const videoMode = elements['video-mode'];
 const videoFilter = elements['video-filter'];
@@ -680,7 +691,7 @@ function showVideoBlob(blob) {
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(blob);
   recordedVideo.src = downloadVideo.href = videoUrl;
-  downloadVideo.download = 'eras-summer-cam.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
+  downloadVideo.download = 'eras-summer-archives.' + (blob.type.includes('mp4') ? 'mp4' : 'webm');
 }
 
 applyVideoStyle.addEventListener('click', async () => {

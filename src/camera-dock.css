@@ -197,3 +197,5 @@
 #camera-viewport[data-frame="postal"] { --preview-paper: #eadab9; }
 #camera-viewport[data-frame="awning"] { --preview-paper: #f7e9ca; }
 #camera-viewport[data-frame="terracotta"] { --preview-paper: #924a39; }
+
+#camera-viewport[data-frame="aqua"] { --preview-paper: #85ced1; }

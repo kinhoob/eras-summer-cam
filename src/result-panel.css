@@ -288,3 +288,27 @@ body.polaroid-result-open .result-viewport {
   pointer-events: none;
 }
 #video-edit-status { align-self: center; margin: 0; color: var(--muted); font-size: .75rem; }
+
+.launch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+.launch-actions p { flex-basis: 100%; margin: 0; text-align: center; color: #b9dde0; font-size: .79rem; }
+.launch-link {
+  display: inline-grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #595043;
+  border-radius: 8px;
+  color: #f6ebd4;
+  font-size: .8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.launch-vip { border-color: #85ced1; background: #85ced1; color: #102c31; }
+.collection [data-launch-date] { font-weight: 700; }
