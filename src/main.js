@@ -6,7 +6,6 @@ import './carousel.css';
 import './camera-dock.css';
 import './result-panel.css';
 import { compose, encodePhoto, frames, loadSignature } from './composition.js';
-import { playCameraIntro } from './camera-intro.js';
 import { createSelectors } from './selectors.js';
 import { cameras, defaultGrainStrength } from './treatments.js';
 import { canRecordVideo, renderRecording, startFilteredRecording, startStreamRecording } from './video-recording.js';
@@ -102,7 +101,6 @@ videoFrame.addEventListener('change', () => selectors.selectFrame(videoFrame.val
 elements['selected-frame'].textContent = selectors.frameName;
 const galleryToast = elements['gallery-toast'];
 
-playCameraIntro();
 
 let image;
 let photoDate = '';
@@ -259,7 +257,6 @@ function releaseCamera() {
   flashCamera.setAttribute('aria-pressed', 'false');
   flashCamera.disabled = switchCamera.disabled = true;
   liveFilter.disabled = true;
-  document.body.classList.remove('screen-flash');
 }
 
 function stopCamera() {
@@ -269,6 +266,7 @@ function stopCamera() {
   layoutPhotos.length = 0;
   liveFilter.disabled = false;
   viewfinder.hidden = capture.hidden = true;
+  syncCameraDock();
   syncExposure(editEV);
   updateLayoutSlots();
   photo.hidden = editor.hidden = false;
@@ -340,14 +338,11 @@ async function revealPolaroid() {
   printTray.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   let overlay;
   let motion = print.animate([
-    { offset: 0, translate: '0 -100%', filter: 'brightness(1.16) saturate(.35)' },
-    { offset: .18, translate: '0 -82%' },
-    { offset: .27, translate: '0 -82%' },
-    { offset: .49, translate: '0 -42%' },
-    { offset: .57, translate: '0 -42%' },
-    { offset: .82, translate: '0 0', filter: 'brightness(1.06) saturate(.8)' },
-    { offset: 1, translate: '0 0', filter: 'none' },
-  ], { duration: 1470, easing: 'ease-in-out', fill: 'both' });
+    { offset: 0, translate: '0 -100%', filter: 'contrast(0) brightness(1.96)' },
+    { offset: .28, translate: '0 -78%', filter: 'contrast(.04) brightness(1.9)' },
+    { offset: .41, translate: '0 -78%', filter: 'contrast(.08) brightness(1.82)' },
+    { offset: 1, translate: '0 0', filter: 'contrast(.18) brightness(1.68)' },
+  ], { duration: 1050, easing: 'ease-in-out', fill: 'both' });
   revealMotion = motion;
   try {
     await motion.finished;
@@ -363,6 +358,7 @@ async function revealPolaroid() {
         width: bounds.width + 'px', height: bounds.height + 'px',
         left: bounds.left + 'px', top: bounds.top + 'px',
       });
+      print.style.filter = 'contrast(.18) brightness(1.68)';
       motion.cancel();
       const viewport = document.documentElement;
       const availableHeight = Math.min(viewport.clientHeight * .66, 620);
@@ -373,9 +369,10 @@ async function revealPolaroid() {
       overlay.animate([{ backgroundColor: 'transparent' }, { backgroundColor: '#111210' }],
         { duration: 560, fill: 'both' });
       motion = print.animate([
-        { transform: 'translate(0, 0) scale(1)' },
-        { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')' },
-      ], { duration: 560, easing: 'cubic-bezier(.2,.74,.22,1)', fill: 'both' });
+        { offset: 0, transform: 'translate(0, 0) scale(1)', filter: 'contrast(.18) brightness(1.68)' },
+        { offset: .22, transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')', filter: 'contrast(.3) brightness(1.5)' },
+        { offset: 1, transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')', filter: 'contrast(1) brightness(1)' },
+      ], { duration: 2950, easing: 'cubic-bezier(.2,.74,.22,1)', fill: 'both' });
       revealMotion = motion;
       await motion.finished;
     }
@@ -403,6 +400,7 @@ function revealScreen() {
 function setResultMode(active) {
   cameraBody.hidden = active;
   document.body.classList.toggle('polaroid-result-open', active);
+  syncCameraDock();
 }
 
 function revealResult() {
@@ -513,11 +511,13 @@ booth.addEventListener('change', () => {
   queueExport();
 });
 
-async function openCamera(requestedFacing = facingMode, switching = false) {
+async function openCamera(requestedFacing = facingMode, switching = false, auto = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
-    report('Câmera indisponível neste endereço ou navegador. Escolha uma foto da galeria.');
+    showCameraFallback();
     return;
   }
+  cameraFallback.hidden = true;
+  if (!switching) booth.querySelector('[value=off]').checked = true;
   photoRequest++;
   const request = ++cameraRequest;
   const previousFacing = facingMode;
@@ -527,13 +527,14 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
   photo.hidden = editor.hidden = true;
   setResultMode(false);
   viewfinder.hidden = capture.hidden = false;
+  syncCameraDock();
   syncExposure(captureEV);
   cameraViewport.dataset.frame = selectors.frame;
   viewfinder.style.filter = 'brightness(' + exposureBrightness() + ')';
   capture.before(dock);
   updateBoothLabel();
   report('Aguardando acesso à câmera.');
-  revealScreen();
+  if (!auto) revealScreen();
 
   try {
     const opened = await navigator.mediaDevices.getUserMedia({
@@ -572,7 +573,7 @@ async function openCamera(requestedFacing = facingMode, switching = false) {
       return;
     }
     stopCamera();
-    report('Não foi possível abrir a câmera. Escolha uma foto da galeria.');
+    showCameraFallback();
   }
 }
 
@@ -586,6 +587,7 @@ function setVideoMode(active) {
   videoMode.setAttribute('aria-pressed', String(active));
   elements.device.classList.toggle('is-video-mode', active);
   if (active) elements['booth-drawer'].open = false;
+  syncCameraDock();
   updateBoothLabel();
 }
 
@@ -602,7 +604,7 @@ function clearVideoResult() {
   rawVideo = undefined;
   videoEditStatus.textContent = '';
   videoResult.hidden = true;
-  dock.hidden = false;
+  syncCameraDock();
   recordedVideo.pause();
   recordedVideo.removeAttribute('src');
   recordedVideo.load();
@@ -791,27 +793,22 @@ flashCamera.addEventListener('click', async () => {
   } else {
     flashMode = enable ? 'screen' : 'off';
   }
-  if (flashMode === 'screen') report('Flash de tela ligado para o próximo disparo.');
+  if (flashMode === 'screen') report('Flash de tela mais forte no próximo disparo.');
   else if (!waiting) report();
   flashCamera.setAttribute('aria-pressed', String(flashMode !== 'off'));
 });
 
-const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-
-async function captureFrame(request) {
-  if (flashMode === 'screen') {
-    document.body.classList.add('screen-flash');
-    await wait(230);
-  }
+function captureFrame(request) {
   if (request !== cameraRequest) return;
   if (!viewfinder.videoWidth || !viewfinder.videoHeight) throw new Error('Câmera sem imagem');
+  shutterFeedback();
   const canvas = document.createElement('canvas');
   drawCameraFrame(canvas, viewfinder, exposureBrightness(), 2400);
-  document.body.classList.remove('screen-flash');
   return canvas;
 }
 
 shutter.addEventListener('click', async () => {
+  dismissGuide();
   const animateShutter = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (animateShutter) {
     shutterMotion?.cancel();
@@ -833,35 +830,23 @@ shutter.addEventListener('click', async () => {
     return;
   }
   const request = cameraRequest;
-  const layout = boothLayouts[boothChoice()];
   const controls = [shutter, switchCamera, flashCamera, exposure, liveFilter];
   controls.forEach(control => { control.disabled = true; });
   booth.disabled = videoMode.disabled = true;
   try {
-    const captured = await captureFrame(request);
+    const captured = captureFrame(request);
     if (!captured || request !== cameraRequest) return;
-    if (layout && layoutPhotos.length + 1 < layout.count) {
-      layoutPhotos.push(captured);
-      updateBoothLabel();
-      if (animateShutter) livePhoto.animate([{ opacity: .3 }, { opacity: 1 }], 180);
-      controls.forEach(control => { control.disabled = false; });
-      report();
-      return;
-    }
-    const photos = [...layoutPhotos, captured];
-    const bitmap = await createImageBitmap(layout ? makeBoothPhoto(photos, layout) : captured);
+    const bitmap = await createImageBitmap(captured);
     if (request !== cameraRequest) {
       bitmap.close();
       return;
     }
     photoRequest++;
-    if (layout) aspectOptions.querySelector('[value="native"]').checked = true;
-    setImage(bitmap, layout ? 'Layout · ' + layout.count + ' fotos' : 'Foto capturada', layout && { photos, layout });
+    setImage(bitmap, 'Foto capturada');
     await revealPolaroid();
     report();
   } catch {
     if (request !== cameraRequest) return;
-    document.body.classList.remove('screen-flash');
     controls.forEach(control => { control.disabled = false; });
     booth.disabled = layoutPhotos.length > 0;
     updateBoothLabel();
@@ -875,7 +860,8 @@ cancel.addEventListener('click', () => {
   shutter.focus();
 });
 addEventListener('pagehide', stopCamera);
-gallery.addEventListener('click', () => file.click());
+gallery.addEventListener('click', openGallery);
+elements['fallback-gallery'].addEventListener('click', openGallery);
 
 async function loadPhoto(source, newLabel, isDemo = false) {
   const request = ++photoRequest;
@@ -1200,46 +1186,90 @@ function showStoryStatus(message) {
 
 save.addEventListener('click', savePhoto);
 share.addEventListener('click', sharePhoto);
-async function copyStoryImage(file) {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement('canvas');
-  try {
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0);
-    return await new Promise((resolve, reject) => canvas.toBlob(
-      blob => blob ? resolve(blob) : reject(new Error('Foto indisponível')), 'image/png',
-    ));
-  } finally {
-    bitmap.close();
-  }
-}
-
-storyShare.addEventListener('click', async event => {
-  event.preventDefault();
-  const current = result;
-  if (!current) {
-    showStoryStatus('A foto ainda está sendo preparada. Tente novamente em instantes.');
+storyShare.addEventListener('click', async () => {
+  if (!result) {
+    showStoryStatus('Preparando a foto. Tente de novo em instantes.');
     return;
   }
-  const instagram = storyShare.href;
-  let copied = false;
-  if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
-    try {
-      const png = copyStoryImage(current);
-      png.catch(() => {});
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      copied = true;
-    } catch {
-      // The downloaded image remains available when copying is unavailable.
+  const current = result;
+  const payload = { files: [current], text: 'Minha Polaroide Summer Archives · @eraslabel https://cam.eraslabel.com/' };
+  try {
+    if (navigator.share && navigator.canShare?.({ files: [current] })) {
+      await navigator.share(payload);
+      return;
     }
+  } catch (error) {
+    if (error.name === 'AbortError') return;
   }
   download(current);
-  showStoryStatus(copied ? 'Polaroide copiada e baixada. Se o Story aceitar colar, use a cópia. Você também pode escolher a foto na galeria.' : 'Abra seu Story no Instagram e selecione a Polaroide baixada.');
-  window.location.assign(instagram);
+  showStoryStatus('Abra o Instagram e escolha a Polaroide baixada para seu Story. Marque @eraslabel.');
 });
 
-loadPhoto(fetch(`${import.meta.env.BASE_URL}praia.png`).then(response => {
-  if (!response.ok) throw new Error('Foto de demonstração indisponível');
-  return response.blob();
-}), 'Foto de demonstração', true);
+const cameraFallback = elements['camera-fallback'];
+const guide = elements['first-guide'];
+const sound = elements['shutter-sound'];
+let audio;
+let flashMotion;
+
+function readPreference(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function savePreference(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+
+function syncCameraDock() {
+  dock.hidden = !document.body.classList.contains('polaroid-result-open') && !(isVideoMode() && !viewfinder.hidden);
+}
+
+function showCameraFallback() {
+  setResultMode(false);
+  cameraFallback.hidden = false;
+  elements['camera-fallback-text'].textContent = 'Câmera indisponível aqui. Você pode enviar uma foto da galeria.';
+  report();
+}
+
+function dismissGuide() {
+  guide.hidden = true;
+  savePreference('eras-guide-seen', 'yes');
+}
+
+function openGallery() {
+  dismissGuide();
+  file.click();
+}
+
+function shutterFeedback() {
+  flashMotion?.cancel();
+  flashMotion = elements['capture-flash'].animate([{ opacity: flashMode === 'screen' ? 1 : .86 }, { opacity: 0 }], { duration: 150 });
+  try { navigator.vibrate?.(16); } catch {}
+  if (sound.getAttribute('aria-pressed') !== 'true') return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    audio.resume().catch(() => {});
+    const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * .075), audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const position = i / samples.length;
+      samples[i] = (Math.random() * 2 - 1) * .42 * (Math.exp(-position * 15) + .45 * Math.exp(-Math.abs(position - .48) * 24));
+    }
+    const click = audio.createBufferSource();
+    click.buffer = buffer;
+    click.connect(audio.destination);
+    click.start();
+  } catch {}
+}
+
+guide.hidden = readPreference('eras-guide-seen') === 'yes';
+if (!guide.hidden) savePreference('eras-guide-seen', 'yes');
+elements['skip-guide'].addEventListener('click', dismissGuide);
+sound.setAttribute('aria-pressed', String(readPreference('eras-shutter-sound') !== 'off'));
+sound.addEventListener('click', () => {
+  const enabled = sound.getAttribute('aria-pressed') !== 'true';
+  sound.setAttribute('aria-pressed', String(enabled));
+  savePreference('eras-shutter-sound', enabled ? 'on' : 'off');
+});
+openCamera(facingMode, false, true);

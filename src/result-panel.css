@@ -312,3 +312,44 @@ body.polaroid-result-open .result-viewport {
 }
 .launch-vip { border-color: #85ced1; background: #85ced1; color: #102c31; }
 .collection [data-launch-date] { font-weight: 700; }
+
+#capture-flash {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera-body .shutter { width: 66px; height: 66px; }
+.sound-toggle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  z-index: 1;
+}
+.sound-toggle[aria-pressed="false"] { text-decoration: line-through; color: #aea391; }
+.first-guide,
+.camera-fallback {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #21221c;
+  color: #f8efd9;
+  font-size: .75rem;
+}
+.first-guide ol {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+.first-guide li { padding: 6px; border-radius: 5px; background: #34362d; }
+.first-guide button { justify-self: end; min-height: 36px; padding-block: 4px; }
+.camera-fallback p { margin: 0; }
+.camera-fallback button { justify-self: start; }
+.story-profile { font-size: .73rem; color: #ddcead; }

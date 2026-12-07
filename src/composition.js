@@ -16,12 +16,12 @@ export async function loadSignature() {
 }
 
 export const frames = [
+  { id: 'aqua', name: 'Aqua Splash', paper: '#85ced1', ink: '#133c43', border: .055, footer: .21 },
   { id: 'ivory', name: 'Marfim', paper: '#f8f2e5', ink: '#39404b', border: .05, footer: .18 },
   { id: 'white', name: 'Branca', paper: '#fff', ink: '#313540', border: .05, footer: .18 },
   { id: 'contact', name: 'Negativo 35 mm', paper: '#23201f', ink: '#ffc17d', border: .10, footer: .19, detail: 'perforations', dark: true },
   { id: 'postal', name: 'Cartão-postal', paper: '#eadab9', ink: '#544529', border: .075, footer: .22, detail: 'keyline' },
   { id: 'awning', name: 'Listras de praia', paper: '#f7e9ca', ink: '#174854', border: .095, footer: .23, detail: 'awning' },
-  { id: 'aqua', name: 'Aqua Splash', paper: '#85ced1', ink: '#133c43', border: .065, footer: .21, detail: 'keyline' },
   { id: 'terracotta', name: 'Terracota', paper: '#924a39', ink: '#fff1d8', border: .065, footer: .21, detail: 'terracotta', dark: true },
 ];
 const framesById = Object.fromEntries(frames.map(frame => [frame.id, frame]));

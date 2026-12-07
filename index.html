@@ -22,6 +22,7 @@
 <script type="module" src="/src/main.js"></script>
 </head>
 <body>
+<div id="capture-flash" aria-hidden="true"></div>
 <header class="masthead">
   <a class="brand" href="#" aria-label="ERAS Label, início"><img src="/eras-logo.png" width="84" height="20" alt=""></a>
 </header>
@@ -44,6 +45,7 @@
           <div class="camera-grip">
             <span class="camera-thumbwheel" aria-hidden="true"></span>
             <div class="camera-keys">
+              <button id="shutter-sound" class="secondary sound-toggle" type="button" aria-label="Som do obturador" aria-pressed="true" title="Som do obturador"><span aria-hidden="true">♪</span></button>
               <button id="switch-camera" class="secondary icon-button" disabled aria-label="Virar câmera" title="Virar câmera"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 2m0-5v5h-5m5 6a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/></svg></button>
               <button id="flash-camera" class="secondary icon-button" aria-pressed="false" disabled aria-label="Flash" title="Flash"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg></button>
             </div>
@@ -57,6 +59,13 @@
           <p id="layout-status" role="status"></p>
           <div id="layout-slots" class="layout-slots"></div>
         </section>
+        <section id="first-guide" class="first-guide" aria-label="Primeira visita" hidden>
+          <ol><li>Tira a foto</li><li>Escolhe a moldura</li><li>Compartilha marcando @eraslabel</li></ol>
+          <button id="skip-guide" class="secondary" type="button">Pular</button>
+        </section>
+        <div id="camera-fallback" class="camera-fallback" hidden>
+          <p id="camera-fallback-text"></p><button id="fallback-gallery" class="secondary" type="button">Enviar foto da galeria</button>
+        </div>
         <div class="source-actions">
           <button id="gallery" class="secondary gallery icon-button" aria-label="Escolher da galeria" title="Galeria"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></button>
           <div class="shutter-control">
@@ -72,7 +81,7 @@
         <div class="print-exit"></div>
         <div id="camera-paper-window" class="camera-paper-window"></div>
       </div>
-      <div class="camera-dock" id="camera-dock">
+      <div class="camera-dock" id="camera-dock" hidden>
         <details name="camera-drawer">
           <summary>Câmeras</summary>
         <fieldset class="selector carousel-selector film-tray">
@@ -135,12 +144,13 @@
           </div>
           <div id="result-viewport" class="result-viewport"></div>
           <div class="story-actions">
-            <a id="share-story" href="https://www.instagram.com/eraslabel/" target="_blank" rel="noopener noreferrer" class="secondary story-share" aria-describedby="story-status" aria-disabled="true">
+            <button id="share-story" type="button" class="secondary story-share" aria-describedby="story-status" aria-disabled="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
                 <rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".7" fill="currentColor" stroke="none"/>
               </svg>
-              <span>Compartilhe no Instagram <small>e marque a <strong>@eraslabel</strong></small></span>
-            </a>
+              <span>Compartilhar no Stories <small>Marque a @eraslabel</small></span>
+            </button>
+            <a class="story-profile" href="https://www.instagram.com/eraslabel/" target="_blank" rel="noopener noreferrer">@eraslabel</a>
             <button id="retake" class="primary" type="button">Nova foto</button>
             <p id="story-status" role="status" hidden></p>
           </div>
