@@ -31,7 +31,7 @@ export function makeBoothPhoto(photos, layout, crops = [], maxCellWidth = 1440) 
   const { columns } = layout;
   const rows = Math.ceil(layout.count / columns);
   const strip = document.createElement('canvas');
-  const width = Math.min(maxCellWidth, columns === 1 && rows === 4 ? 1250 : 1440, ...photos.map(photo => photo.width));
+  const width = Math.min(maxCellWidth, columns === 1 && rows === 4 ? 1250 : 1440, ...photos.filter(Boolean).map(photo => photo.width));
   const height = Math.max(1, Math.round(width * .67));
   const gap = Math.max(1, Math.round(width * .022));
   strip.width = width * columns + gap * (columns - 1);
@@ -39,11 +39,13 @@ export function makeBoothPhoto(photos, layout, crops = [], maxCellWidth = 1440) 
   const context = strip.getContext('2d');
   context.fillStyle = '#f5ead3';
   context.fillRect(0, 0, strip.width, strip.height);
-  for (let index = photos.length; index < layout.count; index++) {
+  for (let index = 0; index < layout.count; index++) {
+    if (photos[index]) continue;
     context.fillStyle = '#e2d6be';
     context.fillRect((index % columns) * (width + gap), Math.floor(index / columns) * (height + gap), width, height);
   }
   photos.forEach((photo, index) => {
+    if (!photo) return;
     context.drawImage(photo, ...boothCrop(photo, width, height, crops[index]), (index % columns) * (width + gap),
       Math.floor(index / columns) * (height + gap), width, height);
   });

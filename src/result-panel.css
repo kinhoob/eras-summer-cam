@@ -243,8 +243,6 @@ body.polaroid-result-open .result-viewport {
 .story-actions #retake { white-space: nowrap; }
 .story-actions #story-status { flex-basis: 100%; }
 
-.polaroid-result-open :is(.proportion-title, #aspect-options) { display: none; }
-.polaroid-result-open .proportion-row { justify-content: flex-end; }
 .polaroid-result-open:has(.camera-dock details[open]) .result-viewport { height: min(49svh, 520px); }
 .story-share[aria-disabled="true"] { opacity: 1; }
 .layout-edit-status { margin: 0 4px 5px; color: var(--muted); font-size: .76rem; }

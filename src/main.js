@@ -112,6 +112,7 @@ let flashMode = 'off';
 const layoutPhotos = [];
 let editableLayout;
 let capturedPhotos = [];
+let pendingLayoutSlot;
 let capturedCrops = [];
 let cropIndex = 0;
 let layoutDrag;
@@ -283,9 +284,11 @@ function setImage(bitmap, newLabel, montage) {
   revealMotion?.cancel();
   editEV = '0';
   stopCamera();
+  for (const previous of capturedPhotos) if (previous !== image) previous?.close?.();
   image?.close?.();
   image = bitmap;
-  capturedPhotos = montage?.photos ?? [];
+  pendingLayoutSlot = undefined;
+  capturedPhotos = montage?.photos ?? [image];
   capturedCrops = capturedPhotos.map(() => ({ x: .5, y: .5, zoom: 1 }));
   setLayoutEditor(montage);
   layoutEditStatus.hidden = true;
@@ -455,7 +458,7 @@ function updateLayoutSlots() {
   const layout = boothLayouts[boothChoice()];
   const panel = elements['layout-progress'];
   const slots = elements['layout-slots'];
-  panel.hidden = !layout || viewfinder.hidden || isVideoMode();
+  panel.hidden = !layout || viewfinder.hidden || isVideoMode() || pendingLayoutSlot !== undefined;
   slots.replaceChildren();
   if (panel.hidden) return;
   slots.style.setProperty('--columns', layout.columns);
@@ -483,9 +486,10 @@ function updateLayoutSlots() {
 function updateBoothLabel() {
   const layout = boothLayouts[boothChoice()];
   elements['video-options'].hidden = !isVideoMode() || viewfinder.hidden;
-  videoMode.disabled = Boolean(recording) || layoutPhotos.length > 0;
+  videoMode.disabled = Boolean(recording) || pendingLayoutSlot !== undefined;
   shutterLabel.textContent = viewfinder.hidden ? 'Abrir câmera' : isVideoMode()
-    ? (recording ? 'Parar gravação' : 'Gravar vídeo') : layout
+    ? (recording ? 'Parar gravação' : 'Gravar vídeo') : pendingLayoutSlot !== undefined
+      ? 'Foto para o espaço ' + (pendingLayoutSlot + 1) : layout
     ? 'Foto ' + Math.min(layout.count, layoutPhotos.length + 1) + ' de ' + layout.count
     : 'Tirar foto';
   updateLayoutSlots();
@@ -497,18 +501,13 @@ booth.addEventListener('change', () => {
     return;
   }
   const layout = boothLayouts[boothChoice()];
-  const sources = capturedPhotos.length ? capturedPhotos : [image];
-  setLayoutEditor(layout && { photos: sources.slice(0, layout.count), layout });
-  aspectOptions.querySelector('[value=native]').checked = true;
-  panX = panY = .5;
-  updateZoom(1);
-  const missing = layout ? Math.max(0, layout.count - sources.length) : 0;
-  layoutEditStatus.hidden = missing === 0;
-  layoutEditStatus.textContent = missing === 1 ? '1 espaço livre' : missing + ' espaços livres';
+  setLayoutEditor(layout && { layout });
   showingOriginal = false;
   render(true);
   refreshSelectors();
   queueExport();
+  const empty = editableLayout?.photos.findIndex(photo => !photo);
+  if (empty >= 0) openLayoutCamera(empty);
 });
 
 async function openCamera(requestedFacing = facingMode, switching = false, auto = false) {
@@ -517,7 +516,7 @@ async function openCamera(requestedFacing = facingMode, switching = false, auto 
     return;
   }
   cameraFallback.hidden = true;
-  if (!switching) booth.querySelector('[value=off]').checked = true;
+  if (!switching && pendingLayoutSlot === undefined) booth.querySelector('[value=off]').checked = true;
   photoRequest++;
   const request = ++cameraRequest;
   const previousFacing = facingMode;
@@ -842,6 +841,11 @@ shutter.addEventListener('click', async () => {
       return;
     }
     photoRequest++;
+    if (pendingLayoutSlot !== undefined) {
+      fillLayoutSlot(bitmap);
+      await revealPolaroid();
+      return;
+    }
     setImage(bitmap, 'Foto capturada');
     await revealPolaroid();
     report();
@@ -855,6 +859,7 @@ shutter.addEventListener('click', async () => {
 });
 
 cancel.addEventListener('click', () => {
+  pendingLayoutSlot = undefined;
   stopCamera();
   report();
   shutter.focus();
@@ -869,6 +874,11 @@ async function loadPhoto(source, newLabel, isDemo = false) {
     const bitmap = await createImageBitmap(await source, { imageOrientation: 'from-image' });
     if (request !== photoRequest) {
       bitmap.close();
+      return;
+    }
+    if (pendingLayoutSlot !== undefined) {
+      fillLayoutSlot(bitmap);
+      revealResult();
       return;
     }
     setImage(bitmap, newLabel);
@@ -1073,25 +1083,63 @@ function setLayoutEditor(montage) {
   const choices = elements['layout-edit-choices'];
   choices.replaceChildren();
   layoutDrag = undefined;
+  layoutEditStatus.hidden = true;
   if (!montage) return;
-  if (!capturedCrops.length) capturedCrops = [{ x: .5, y: .5, zoom: 1 }];
+  montage.photos = Array.from({ length: montage.layout.count }, (_, index) => capturedPhotos[index] ?? null);
   montage.crops = capturedCrops;
-  montage.photos.forEach((_, index) => {
+  const missing = montage.photos.filter(photo => !photo).length;
+  layoutEditStatus.hidden = !missing;
+  layoutEditStatus.textContent = missing === 1 ? '1 espaço livre' : missing + ' espaços livres';
+  montage.photos.forEach((source, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'secondary';
-    button.textContent = 'Foto ' + (index + 1);
-    button.addEventListener('click', () => selectLayoutPhoto(index));
+    button.textContent = (source ? 'Foto ' : '＋ Espaço ') + (index + 1);
+    button.addEventListener('click', () => source ? selectLayoutPhoto(index) : openLayoutCamera(index));
     choices.append(button);
   });
-  selectLayoutPhoto(0);
+  selectLayoutPhoto(montage.photos.findIndex(Boolean));
 }
+
+function openLayoutCamera(index) {
+  pendingLayoutSlot = index;
+  openCamera();
+}
+
+function fillLayoutSlot(bitmap) {
+  const index = pendingLayoutSlot;
+  pendingLayoutSlot = undefined;
+  capturedPhotos[index] = bitmap;
+  capturedCrops[index] = { x: .5, y: .5, zoom: 1 };
+  stopCamera();
+  setLayoutEditor(editableLayout);
+  selectLayoutPhoto(index);
+  showingOriginal = false;
+  render();
+  refreshSelectors();
+  queueExport();
+}
+
+elements['layout-remove'].addEventListener('click', () => {
+  const removed = capturedPhotos[cropIndex];
+  if (!removed) return;
+  if (removed !== image) removed.close?.();
+  capturedPhotos[cropIndex] = null;
+  capturedCrops[cropIndex] = undefined;
+  setLayoutEditor(editableLayout);
+  showingOriginal = false;
+  render();
+  refreshSelectors();
+  queueExport();
+});
 
 function selectLayoutPhoto(index) {
   cropIndex = index;
   [...elements['layout-edit-choices'].children].forEach((button, index) => {
     button.setAttribute('aria-pressed', String(index === cropIndex));
   });
+  layoutPreview.hidden = elements['layout-remove'].hidden = elements['layout-zoom-label'].hidden = index < 0;
+  if (index < 0) return;
   layoutZoom.value = editableLayout.crops[index].zoom;
   drawLayoutCrop();
 }
