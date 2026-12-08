@@ -353,7 +353,7 @@ body.polaroid-result-open .result-viewport {
 .story-profile { font-size: .73rem; color: #ddcead; }
 
 /* The editor shares the warm-white and red palette of the adjustment drawer. */
-.polaroid-result-open {
+:root {
   --editor-paper: #fffdfb;
   --editor-bg: #f7f2ef;
   --editor-line: #dfd6d1;
@@ -361,6 +361,8 @@ body.polaroid-result-open .result-viewport {
   --editor-muted: #655752;
   --editor-red: #a41c30;
   --editor-tint: #fae9eb;
+}
+.polaroid-result-open {
   color: var(--editor-ink);
   background: var(--editor-bg);
 }
@@ -431,3 +433,18 @@ body.polaroid-result-open .result-viewport {
   outline: 2px solid var(--editor-red);
   outline-offset: 2px;
 }
+
+#capture-controls, .collection {
+  background: var(--editor-paper);
+  color: var(--editor-ink);
+  border: 1px solid var(--editor-line);
+}
+#capture-controls #cancel {
+  border-color: var(--editor-red);
+  background: var(--editor-paper);
+  color: var(--editor-red);
+}
+#capture-controls #cancel:not(:disabled):hover { background: var(--editor-tint); }
+#capture-controls #cancel:focus-visible { outline: 2px solid var(--editor-red); }
+.collection [data-launch-date] { margin-top: 8px; color: var(--editor-red); }
+.collection p:last-child { color: var(--editor-muted); }
