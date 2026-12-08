@@ -96,14 +96,14 @@
           <div class="option-rail frame-rail" id="frame-options"></div>
         </fieldset>
         </details>
-        <details name="camera-drawer">
+        <details class="adjustments-drawer" name="camera-drawer">
           <summary>Ajustes</summary>
           <div class="exposure-panel">
             <div class="exposure-row">
               <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
                 <input id="exposure" type="range" min="-2" max="0" step=".25" value="0">
               </label>
-              <button id="reset-exposure" class="secondary" type="button">Zerar</button>
+              <button id="reset-exposure" class="secondary" type="button" aria-label="Zerar exposição">Zerar</button>
             </div>
             <label class="camera-exposure" for="grain"><span>Granulado</span><output id="grain-value" for="grain">40%</output>
               <input id="grain" type="range" min="0" max="100" step="5" value="40">
@@ -114,7 +114,7 @@
               <div class="preset-tools">
                 <label>Pré-definições <select aria-label="Pré-definições salvas"></select></label>
                 <div class="preset-row"><button class="secondary" type="button" data-apply-preset>Aplicar</button><button class="secondary" type="button" data-remove-preset>Excluir</button></div>
-                <form class="preset-row"><input name="presetName" maxlength="40" required aria-label="Nome da pré-definição" placeholder="Nome da pré-definição"><button class="secondary" type="submit">Salvar ajustes</button></form>
+                <form class="preset-row"><input name="presetName" maxlength="40" required aria-label="Nome da pré-definição" placeholder="Nome da pré-definição"><button class="secondary preset-save" type="submit">Salvar ajustes</button></form>
                 <p role="status"></p>
               </div>
             </section>
