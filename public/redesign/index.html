@@ -25,7 +25,7 @@ h1{font:1.34rem Georgia,serif;margin:0}
 .print{width:min(69vw,266px);margin:0;background:var(--paper,#85ced1);color:var(--ink,#12383d);padding:9px 9px 7px;box-shadow:0 12px 32px #0007;transform:rotate(var(--tilt,0deg))}
 .image-grid{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:3px;background:#24332e;overflow:hidden}
 .image-grid img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;display:block;filter:var(--look,none) brightness(var(--light,1))}
-.image-grid img:first-child:last-child{aspect-ratio:4/3}
+.image-grid img:first-child{aspect-ratio:4/3}
 .image-grid img:not(:only-child){aspect-ratio:4/3}
 .credit{display:flex;justify-content:space-between;align-items:center;font-size:.58rem;font-weight:700;margin-top:5px}
 .credit small{font-size:.55rem}
@@ -59,6 +59,13 @@ input{width:100%;accent-color:#93d7d8}
 [data-mode=lente] .actions{grid-row:3;grid-column:1/-1}
 [data-mode=lente] .adjustment{display:flex;flex-direction:column;font-size:.7rem;text-align:center}
 @media(min-width:650px){.shell{margin:16px auto;min-height:min(760px,calc(100svh - 32px));border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px #34433b}}
+nav{flex-wrap:wrap} nav button{flex:1 1 28%;font-size:.74rem;min-height:36px}
+.new-only{display:none} [data-mode=visor] .dial,[data-mode=prova] .proof,[data-mode=estudio] .edit-toggle{display:flex}
+[data-mode=visor]{background:#201917} [data-mode=visor] .stage{background:radial-gradient(ellipse,#554331,#181514);--tilt:-5deg} [data-mode=visor] .rail{display:none}
+.dial{align-items:center;justify-content:center;gap:10px;padding:7px} #knob{width:116px;height:116px;border-radius:50%;touch-action:none;background:repeating-conic-gradient(#a28a6b 0 3deg,#30261f 3deg 10deg);border:4px solid #4d3b29;color:#fff8ea} #knob span{display:grid;place-items:center;min-height:76px;border-radius:50%;background:#281e1b}
+[data-mode=prova]{background:#e7f2e9;color:#153c36} [data-mode=prova] .stage{background:#becfc6} [data-mode=prova] .heading span,[data-mode=prova] .feedback{color:#3b5851} [data-mode=prova] .tools button,[data-mode=prova] .actions button{background:#23433f;color:#fff} [data-mode=prova] .tools button[aria-pressed=true]{background:#85ced1;color:#182d29}
+.image-grid{position:relative} .image-grid .proof-image{display:none} [data-mode=prova] .image-grid .proof-image{display:block;position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split,50%)) 0 0);filter:none;pointer-events:none} .proof{align-items:center;gap:8px;font-size:.72rem;width:min(100%,265px)}
+[data-mode=estudio]{position:relative;background:#15172a} [data-mode=estudio] .stage{background:radial-gradient(ellipse,#323354,#141627)} [data-mode=estudio] .print{width:min(85vw,340px)} [data-mode=estudio] .tools{display:none} [data-mode=estudio].editing .tools{display:block;position:absolute;z-index:2;bottom:62px;inset-inline:8px;padding:12px;background:#181d30;border:1px solid #85acb9;border-radius:15px;box-shadow:0 6px 24px #000b} .edit-toggle{margin:8px auto;background:#85ced1;color:#112923;font-weight:700}
 </style>
 <div class="shell" data-mode="bandeja">
 <header>
@@ -67,6 +74,9 @@ input{width:100%;accent-color:#93d7d8}
 <button type="button" data-mode-button="bandeja">Bandeja</button>
 <button type="button" data-mode-button="atlas">Álbum</button>
 <button type="button" data-mode-button="lente">Lateral</button>
+<button type="button" data-mode-button="visor">Dial</button>
+<button type="button" data-mode-button="prova">Antes e depois</button>
+<button type="button" data-mode-button="estudio">Tela limpa</button>
 </nav>
 </header>
 <div class="heading"><h1>Sua Polaroide</h1><span id="design-label"></span></div>
@@ -76,10 +86,13 @@ input{width:100%;accent-color:#93d7d8}
 <div class="image-grid"></div>
 <figcaption><div class="credit"><span>ERAS</span><small>SUMMER ARCHIVES</small></div><div class="url">eraslabel.com</div></figcaption>
 </figure>
+<label class="proof new-only">Original <input id="proof-slider" type="range" value="50" aria-label="Comparar original e editada"> Editada</label>
 </div>
+<button class="edit-toggle new-only" type="button" aria-expanded="false">Editar foto</button>
 <section class="tools" aria-label="Editar foto">
 <div class="tabs" aria-label="Tipos de ajuste"></div>
 <div class="rail"></div>
+<div class="dial new-only"><button type="button" data-step="-1" aria-label="Anterior">‹</button><button type="button" id="knob" aria-label="Arraste para trocar a opção"><span></span></button><button type="button" data-step="1" aria-label="Próximo">›</button></div>
 <label class="adjustment" hidden>Exposição <input type="range" min="-2" max="0" step=".1" value="0"><output>0 EV</output></label>
 </section>
 <div class="actions">
@@ -102,7 +115,7 @@ const groups = {
   Layout: [['Única',1,1],['Dupla',2,2],['Tira',3,1],['Grade',4,2]],
   Ajustes: [],
 };
-const modes = {bandeja:'Bandeja inferior',atlas:'Álbum em grade',lente:'Paleta lateral'};
+const modes = {bandeja:'Bandeja inferior',atlas:'Álbum em grade',lente:'Paleta lateral',visor:'Dial de câmera',prova:'Comparação ao vivo',estudio:'Edição sob demanda'};
 const defaults = () => ({Filtro:0,Moldura:0,Layout:0,Ajustes:0});
 let selected = defaults();
 let tab = 'Filtro';
@@ -110,11 +123,14 @@ const shell = document.querySelector('.shell');
 const tabs = document.querySelector('.tabs');
 const rail = document.querySelector('.rail');
 const grid = document.querySelector('.image-grid');
-const exposure = document.querySelector('input');
+const exposure = document.querySelector('.adjustment input');
 const status = document.querySelector('.feedback');
 function setMode() {
   const mode = location.hash.slice(1);
-  shell.dataset.mode = Object.hasOwn(modes,mode) ? mode : 'bandeja';
+  shell.dataset.mode = Object.hasOwn(modes,mode) ? mode : 'visor';
+  shell.classList.remove('editing');
+  editToggle.setAttribute('aria-expanded','false');
+  editToggle.textContent = 'Editar foto';
   document.querySelector('#design-label').textContent = modes[shell.dataset.mode];
   document.querySelectorAll('[data-mode-button]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.modeButton === shell.dataset.mode)));
 }
@@ -128,7 +144,7 @@ function updatePhoto() {
   shell.style.setProperty('--ink',ink);
   shell.style.setProperty('--light',2 ** Number(exposure.value));
   document.querySelector('output').value = exposure.value + ' EV';
-  if (grid.childElementCount === count) return;
+  if (grid.querySelectorAll("img:not(.proof-image)").length === count) return;
   grid.replaceChildren(...Array.from({length:count},(_,index)=>{
     const image = new Image();
     image.src = scene;
@@ -136,12 +152,17 @@ function updatePhoto() {
     image.style.objectPosition = (37 + index * 13) + '% 50%';
     return image;
   }));
+  if (count === 1) {
+    const original = new Image(); original.src = scene; original.alt = ""; original.className = "proof-image"; grid.append(original);
+  }
 }
 function updateTools() {
   for (const button of tabs.children) button.setAttribute('aria-pressed',String(button.textContent === tab));
   const adjustment = tab === 'Ajustes';
   document.querySelector('.adjustment').hidden = !adjustment;
   rail.hidden = adjustment;
+  dial.hidden = adjustment;
+  knob.firstElementChild.textContent = groups[tab][selected[tab]]?.[0] || '';
   rail.replaceChildren();
   groups[tab].forEach(([name,style],index) => {
     const button = document.createElement('button');
@@ -188,6 +209,26 @@ document.querySelectorAll('[data-action]').forEach(button => {
     status.textContent = ({nova:'Prévia reiniciada.',salvar:'Aqui, o app salvaria a Polaroide editada.',stories:'Aqui, o app abriria o compartilhamento do celular.'})[button.dataset.action];
   };
 });
+const dial = document.querySelector('.dial');
+const knob = document.querySelector('#knob');
+const editToggle = document.querySelector('.edit-toggle');
+function step(delta) {
+  const length = groups[tab].length;
+  if (!length) return;
+  selected[tab] = (selected[tab] + delta + length) % length;
+  updateTools(); updatePhoto();
+}
+for (const button of dial.querySelectorAll('[data-step]')) button.onclick = () => step(Number(button.dataset.step));
+let dragStart;
+knob.onpointerdown = event => { dragStart = event.clientX; knob.setPointerCapture(event.pointerId); };
+knob.onpointerup = event => { if (dragStart !== undefined) step(event.clientX < dragStart - 12 ? -1 : 1); dragStart = undefined; };
+knob.onclick = event => { if (!event.detail) step(1); };
+editToggle.onclick = () => {
+  const open = shell.classList.toggle('editing');
+  editToggle.setAttribute('aria-expanded',String(open));
+  editToggle.textContent = open ? 'Fechar edição' : 'Editar foto';
+};
+document.querySelector('#proof-slider').oninput = event => grid.style.setProperty('--split',event.target.value+'%');
 exposure.oninput = updatePhoto;
 window.addEventListener('hashchange',setMode);
 setMode();
