@@ -1,3 +1,4 @@
+import { applyPhotoAdjustments } from './photo-adjustments.js';
 import { launchDateLabel } from './launch.js';
 import { applyTreatment } from './treatments.js';
 import { drawDateStamp } from './date-stamp.js';
@@ -29,7 +30,7 @@ const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
-  date = '', zoom = 1, exposureEV = 0, grainStrength,
+  date = '', zoom = 1, exposureEV = 0, grainStrength, adjustments,
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -75,7 +76,8 @@ export function compose(canvas, image, {
       context.fillStyle = 'rgba(0,0,0,' + (1 - 2 ** exposureEV) + ')';
       context.fillRect(border, border, width, height);
     }
-    applyTreatment(context, filter, border, border, width, height, grainStrength);
+    applyTreatment(context, filter, border, border, width, height, grainStrength, (adjustments?.intensity ?? 100) / 100);
+    applyPhotoAdjustments(context, border, border, width, height, adjustments);
     if (date) drawDateStamp(context, date, border, border, width, height);
     const footerTop = height + border;
     if (design.detail === 'perforations') {

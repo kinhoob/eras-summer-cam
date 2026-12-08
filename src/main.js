@@ -1,3 +1,4 @@
+import { createPhotoEditor } from './photo-editor.js';
 import { launchDateLabel, vipUrl } from './launch.js';
 import './styles.css';
 import './camera-skins.css';
@@ -163,7 +164,7 @@ function photoLayout() {
   return {
     turns, mirrored, panX, panY, zoom, aspect: aspectOptions.querySelector(':checked').value,
     date: signatureDate.checked ? photoDate : '', exposureEV: Number(editEV),
-    grainStrength: Number(grain.value) / 100,
+    grainStrength: Number(grain.value) / 100, adjustments: photoEditor.read(),
   };
 }
 
@@ -286,6 +287,7 @@ function stopCamera() {
 function setImage(bitmap, newLabel, montage) {
   revealMotion?.cancel();
   editEV = '0';
+  photoEditor.reset();
   stopCamera();
   for (const previous of capturedPhotos) if (previous !== image) previous?.close?.();
   image?.close?.();
@@ -421,9 +423,9 @@ function paintViewfinder() {
   if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
   const size = isVideoMode() ? 540 : 360;
   drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
-  const { aspect, grainStrength } = photoLayout();
+  const { aspect, grainStrength, adjustments } = photoLayout();
   compose(livePhoto, liveSource, {
-    aspect, grainStrength, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
+    aspect, grainStrength, adjustments, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
   });
   livePhoto.hidden = false;
   recording?.writeFrame();
@@ -1355,4 +1357,25 @@ sound.addEventListener('click', () => {
   sound.setAttribute('aria-pressed', String(enabled));
   savePreference('eras-shutter-sound', enabled ? 'on' : 'off');
 });
+function updateTonePreview() {
+  showingOriginal = false;
+  if (!viewfinder.hidden) paintViewfinder();
+  else if (image) { render(); queueExport(); }
+}
+
+const photoEditor = createPhotoEditor(elements['photo-adjustments'], {
+  readStyle: () => ({ filter: selectors.filter, exposure: exposure.value, grain: grain.value }),
+  applyStyle: style => {
+    exposure.value = style.exposure ?? '0';
+    grain.value = style.grain ?? String(defaultGrainStrength * 100);
+    grainValue.value = grain.value + '%';
+    exposure.dispatchEvent(new Event('input'));
+    selectors.selectFilter(style.filter);
+    updateTonePreview();
+    if (image) refreshSelectors();
+  },
+  onAdjust: updateTonePreview,
+  onCommit: () => { if (image) refreshSelectors(); },
+});
+
 openCamera(facingMode, false, true);

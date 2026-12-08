@@ -97,7 +97,7 @@
         </fieldset>
         </details>
         <details name="camera-drawer">
-          <summary>Exposição e grão</summary>
+          <summary>Ajustes</summary>
           <div class="exposure-panel">
             <div class="exposure-row">
               <label class="camera-exposure" for="exposure"><span>Exposição</span><output id="exposure-value" for="exposure">0 EV</output>
@@ -108,6 +108,16 @@
             <label class="camera-exposure" for="grain"><span>Granulado</span><output id="grain-value" for="grain">40%</output>
               <input id="grain" type="range" min="0" max="100" step="5" value="40">
             </label>
+            <section id="photo-adjustments" class="photo-adjustments" aria-label="Ajustes de foto">
+              <div class="tone-sliders"></div>
+              <button class="secondary" type="button" data-reset-tone>Restaurar cor e tons</button>
+              <div class="preset-tools">
+                <label>Pré-definições <select aria-label="Pré-definições salvas"></select></label>
+                <div class="preset-row"><button class="secondary" type="button" data-apply-preset>Aplicar</button><button class="secondary" type="button" data-remove-preset>Excluir</button></div>
+                <form class="preset-row"><input name="presetName" maxlength="40" required aria-label="Nome da pré-definição" placeholder="Nome da pré-definição"><button class="secondary" type="submit">Salvar ajustes</button></form>
+                <p role="status"></p>
+              </div>
+            </section>
           </div>
         </details>
         <details name="camera-drawer" id="booth-drawer">

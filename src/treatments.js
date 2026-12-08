@@ -88,9 +88,9 @@ function grainSample(x, y) {
 
 export const defaultGrainStrength = .4;
 
-export function applyTreatment(context, name, left, top, width, height, grainStrength = defaultGrainStrength) {
+export function applyTreatment(context, name, left, top, width, height, grainStrength = defaultGrainStrength, intensity = 1) {
   const profile = profiles[name];
-  if (!profile) return;
+  if (!profile || intensity === 0) return;
   const tone = curves[name];
   const pixels = context.getImageData(left, top, width, height);
   const data = pixels.data;
@@ -148,9 +148,12 @@ export function applyTreatment(context, name, left, top, width, height, grainStr
       const greenGrade = greenDominance * greens;
       const redGrade = redDominance * reds;
       const monoMix = saturation === 0 ? redGrade + blueGrade : 0;
-      data[i] = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm + foliage * 1.1 + monoMix + (saturation === 0 ? 0 : redGrade * .55 - blueGrade * .28);
-      data[i + 1] = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3 - foliage * .63 + monoMix + (saturation === 0 ? 0 : greenGrade * .55 - redGrade * .12);
-      data[i + 2] = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55 + foliage * .78 + monoMix + (saturation === 0 ? 0 : blueGrade * .85 - greenGrade * .35 - redGrade * .19);
+      const filteredRed = luminance + (red - input) * color + sr * shadow + hr * highlight + edgeLight + glowAmount + haze * .65 + warm + foliage * 1.1 + monoMix + (saturation === 0 ? 0 : redGrade * .55 - blueGrade * .28);
+      const filteredGreen = luminance + (green - input) * color + sg * shadow + hg * highlight + edgeLight * .42 + haze * .83 + warm * .3 - foliage * .63 + monoMix + (saturation === 0 ? 0 : greenGrade * .55 - redGrade * .12);
+      const filteredBlue = luminance + (blue - input) * color + sb * shadow + hb * highlight + haze * 1.2 - warm * .55 + foliage * .78 + monoMix + (saturation === 0 ? 0 : blueGrade * .85 - greenGrade * .35 - redGrade * .19);
+      data[i] = red + (filteredRed - red) * intensity;
+      data[i + 1] = green + (filteredGreen - green) * intensity;
+      data[i + 2] = blue + (filteredBlue - blue) * intensity;
     }
   }
   context.putImageData(pixels, left, top);

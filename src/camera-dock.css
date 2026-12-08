@@ -199,3 +199,13 @@
 #camera-viewport[data-frame="terracotta"] { --preview-paper: #924a39; }
 
 #camera-viewport[data-frame="aqua"] { --preview-paper: #85ced1; }
+
+.photo-adjustments,.tone-sliders,.preset-tools { display:grid; gap:6px; }
+.photo-adjustments { padding-top:5px; }
+.photo-adjustments > button { justify-self:start; }
+.preset-tools { border-top:1px solid #544b3b; padding:8px 6px 0; }
+.preset-tools label { display:grid; gap:4px; font-size:.8rem; }
+.preset-row { display:flex; gap:5px; flex-wrap:wrap; }
+.preset-tools :is(input,select) { min-width:0; min-height:44px; border:1px solid #635a49; border-radius:7px; background:#171915; color:#f5e8d0; padding:6px; font:inherit; }
+.preset-row input { flex:1 1 135px; }
+.preset-tools p { margin:0; color:var(--muted); font-size:.75rem; }
