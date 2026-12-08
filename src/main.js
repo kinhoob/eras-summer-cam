@@ -115,6 +115,9 @@ let capturedPhotos = [];
 let pendingLayoutSlot;
 let capturedCrops = [];
 let cropIndex = 0;
+let swappingLayoutPhoto = false;
+const layoutSwap = elements['layout-swap'];
+const layoutSwapHint = elements['layout-swap-hint'];
 let layoutDrag;
 const layoutEditor = elements['layout-editor'];
 const layoutPreview = elements['layout-crop-preview'];
@@ -1079,6 +1082,7 @@ photo.addEventListener('keydown', event => {
 
 function setLayoutEditor(montage) {
   editableLayout = montage;
+  setLayoutSwap(false);
   layoutEditor.hidden = !montage;
   const choices = elements['layout-edit-choices'];
   choices.replaceChildren();
@@ -1095,10 +1099,41 @@ function setLayoutEditor(montage) {
     button.type = 'button';
     button.className = 'secondary';
     button.textContent = (source ? 'Foto ' : '＋ Espaço ') + (index + 1);
-    button.addEventListener('click', () => source ? selectLayoutPhoto(index) : openLayoutCamera(index));
+    button.addEventListener('click', () => {
+      if (swappingLayoutPhoto) {
+        if (index !== cropIndex) swapLayoutPhoto(index);
+        else setLayoutSwap(false);
+      } else if (source) {
+        selectLayoutPhoto(index);
+      } else {
+        openLayoutCamera(index);
+      }
+    });
     choices.append(button);
   });
   selectLayoutPhoto(montage.photos.findIndex(Boolean));
+}
+
+function setLayoutSwap(active) {
+  swappingLayoutPhoto = active;
+  layoutSwap.setAttribute('aria-pressed', String(active));
+  layoutSwap.textContent = active ? 'Cancelar troca' : 'Trocar posição';
+  layoutSwapHint.hidden = !active;
+}
+
+layoutSwap.addEventListener('click', () => setLayoutSwap(!swappingLayoutPhoto));
+
+function swapLayoutPhoto(target) {
+  const from = cropIndex;
+  [capturedPhotos[from], capturedPhotos[target]] = [capturedPhotos[target], capturedPhotos[from]];
+  [capturedCrops[from], capturedCrops[target]] = [capturedCrops[target], capturedCrops[from]];
+  setLayoutEditor(editableLayout);
+  selectLayoutPhoto(target);
+  elements['layout-edit-choices'].children[target].focus();
+  showingOriginal = false;
+  render();
+  refreshSelectors();
+  queueExport();
 }
 
 function openLayoutCamera(index) {
@@ -1138,7 +1173,7 @@ function selectLayoutPhoto(index) {
   [...elements['layout-edit-choices'].children].forEach((button, index) => {
     button.setAttribute('aria-pressed', String(index === cropIndex));
   });
-  layoutPreview.hidden = elements['layout-remove'].hidden = elements['layout-zoom-label'].hidden = index < 0;
+  layoutSwap.hidden = layoutPreview.hidden = elements['layout-remove'].hidden = elements['layout-zoom-label'].hidden = index < 0;
   if (index < 0) return;
   layoutZoom.value = editableLayout.crops[index].zoom;
   drawLayoutCrop();

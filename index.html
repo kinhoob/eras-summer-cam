@@ -163,6 +163,8 @@
         <section id="layout-editor" class="layout-editor" aria-label="Enquadrar fotos do layout" hidden>
           <div id="layout-edit-choices" class="layout-edit-choices" role="group" aria-label="Escolher foto"></div>
           <canvas id="layout-crop-preview" aria-label="Foto selecionada. Arraste ou use as setas para enquadrar." tabindex="0"></canvas>
+          <button id="layout-swap" class="secondary" type="button" aria-pressed="false">Trocar posição</button>
+          <p id="layout-swap-hint" role="status" hidden>Escolha a posição de destino.</p>
           <button id="layout-remove" class="secondary" type="button">Apagar foto do layout</button>
           <label for="layout-zoom" id="layout-zoom-label">Zoom da foto <input id="layout-zoom" type="range" min="1" max="3" step=".01" value="1"></label>
         </section>
