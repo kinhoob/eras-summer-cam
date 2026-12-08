@@ -351,3 +351,83 @@ body.polaroid-result-open .result-viewport {
 .camera-fallback p { margin: 0; }
 .camera-fallback button { justify-self: start; }
 .story-profile { font-size: .73rem; color: #ddcead; }
+
+/* The editor shares the warm-white and red palette of the adjustment drawer. */
+.polaroid-result-open {
+  --editor-paper: #fffdfb;
+  --editor-bg: #f7f2ef;
+  --editor-line: #dfd6d1;
+  --editor-ink: #221b19;
+  --editor-muted: #655752;
+  --editor-red: #a41c30;
+  --editor-tint: #fae9eb;
+  color: var(--editor-ink);
+  background: var(--editor-bg);
+}
+.polaroid-result-open :is(.story-share, .launch-link, #edit-controls .secondary, .rail-arrow) {
+  border-color: var(--editor-line);
+  background: var(--editor-paper);
+  color: var(--editor-ink);
+}
+.polaroid-result-open :is(#edit-controls .primary, .launch-vip, .story-share, .preset-save) {
+  border-color: var(--editor-red);
+  background: var(--editor-red);
+  color: white;
+}
+.polaroid-result-open .story-share::before { border-color: var(--editor-red); }
+.polaroid-result-open .story-share small { color: #fff0ef; }
+.polaroid-result-open :is(.story-profile, .launch-actions p) { color: var(--editor-red); }
+.polaroid-result-open :is(#story-status, .layout-edit-status, #pan-hint, #status) { color: var(--editor-muted); }
+
+.polaroid-result-open :is(.camera-dock, .carousel-selector, .layout-editor) {
+  border-color: var(--editor-line);
+  background: var(--editor-paper);
+}
+.polaroid-result-open .camera-dock summary,
+.polaroid-result-open .selector legend { color: var(--editor-ink); }
+.polaroid-result-open .selected-frame { color: var(--editor-red); }
+.polaroid-result-open .camera-dock details[open] summary {
+  border-color: var(--editor-red);
+  background: var(--editor-red);
+  color: white;
+}
+.polaroid-result-open details[open] .selected-frame { color: #fff0ef; }
+.polaroid-result-open .layout-editor input { accent-color: var(--editor-red); }
+
+.polaroid-result-open :is(.carousel-selector .option-tile, .booth-card) {
+  background: var(--editor-paper);
+  border-color: var(--editor-line);
+  color: var(--editor-ink);
+}
+.polaroid-result-open .carousel-selector .option-title { color: inherit; }
+.polaroid-result-open .carousel-selector .option-sample:has(canvas) { background-color: var(--editor-bg); }
+.polaroid-result-open :is(.carousel-selector .option-tile, .booth-card):is(:hover, :has(input:checked)),
+.polaroid-result-open #edit-controls .secondary[aria-pressed="true"] {
+  background: var(--editor-tint);
+  border-color: var(--editor-red);
+  color: var(--editor-red);
+}
+.polaroid-result-open #aspect-options label > span {
+  border: 1px solid var(--editor-line);
+  background: var(--editor-paper);
+  color: var(--editor-muted);
+}
+.polaroid-result-open #aspect-options input:checked + span {
+  border-color: var(--editor-red);
+  color: var(--editor-red);
+  background: var(--editor-tint);
+}
+.polaroid-result-open .signature-switch {
+  border-color: #b6aaa6;
+  background: #ddd4d0;
+  box-shadow: none;
+}
+.polaroid-result-open .signature-date input:checked ~ .signature-switch {
+  border-color: var(--editor-red);
+  background: var(--editor-red);
+}
+.polaroid-result-open .signature-switch::before { background: white; }
+.polaroid-result-open :is(:focus-visible, .option-tile:has(input:focus-visible), .booth-card:has(input:focus-visible), #aspect-options input:focus-visible + span, .signature-date input:focus-visible ~ .signature-switch) {
+  outline: 2px solid var(--editor-red);
+  outline-offset: 2px;
+}
