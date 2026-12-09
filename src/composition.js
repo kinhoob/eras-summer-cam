@@ -1,5 +1,4 @@
 import { applyPhotoAdjustments } from './photo-adjustments.js';
-import { launchDateLabel } from './launch.js';
 import { applyTreatment } from './treatments.js';
 import { drawDateStamp } from './date-stamp.js';
 
@@ -134,11 +133,7 @@ export function compose(canvas, image, {
     context.fillText('est. 2025', left, footerTop + footer * .52, width * .34);
     context.font = `600 ${size}px ui-monospace, monospace`;
     context.textAlign = 'right';
-    context.fillText('SUMMER ARCHIVES', right, footerTop + footer * (launchDateLabel ? .26 : .43), width * .6);
-    if (launchDateLabel) {
-      context.font = '600 ' + size * .83 + 'px ui-monospace, monospace';
-      context.fillText(launchDateLabel, right, footerTop + footer * .49, width * .6);
-    }
+    context.fillText('SUMMER ARCHIVES', right, footerTop + footer * .43, width * .6);
     context.save();
     context.textAlign = 'center';
     context.font = '700 ' + size * 1.35 + 'px ui-monospace, monospace';
