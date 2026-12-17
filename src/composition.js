@@ -134,11 +134,6 @@ export function compose(canvas, image, {
     context.font = `600 ${size}px ui-monospace, monospace`;
     context.textAlign = 'right';
     context.fillText('SUMMER ARCHIVES', right, footerTop + footer * .43, width * .6);
-    context.save();
-    context.textAlign = 'center';
-    context.font = '700 ' + size * 1.35 + 'px ui-monospace, monospace';
-    context.fillText('eraslabel.com', canvas.width / 2, footerTop + footer * .80, width * .78);
-    context.restore();
   }
   return { travelX, travelY };
 }
