@@ -51,3 +51,22 @@ export function makeBoothPhoto(photos, layout, crops = [], maxCellWidth = 1440) 
   });
   return strip;
 }
+
+export async function focusCamera(track, point) {
+  const modes = track.getCapabilities?.().focusMode ?? [];
+  const canMeter = navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest
+    || 'pointsOfInterest' in (track.getSettings?.() ?? {});
+  const mode = canMeter && modes.includes('continuous') ? 'continuous'
+    : modes.includes('single-shot') ? 'single-shot' : modes.includes('continuous') ? 'continuous' : undefined;
+  if (!mode && !canMeter) return false;
+  const current = track.getConstraints();
+  const constraints = { ...current };
+  if (mode) constraints.focusMode = { exact: mode };
+  if (canMeter) constraints.pointsOfInterest = [point];
+  try {
+    await track.applyConstraints(constraints);
+    return true;
+  } catch {
+    return false;
+  }
+}

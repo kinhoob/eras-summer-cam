@@ -10,7 +10,7 @@ import { compose, encodePhoto, frames, loadSignature } from './composition.js';
 import { createSelectors } from './selectors.js';
 import { cameras, defaultGrainStrength } from './treatments.js';
 import { canRecordVideo, renderRecording, startFilteredRecording, startStreamRecording } from './video-recording.js';
-import { boothCrop, boothLayouts, drawCameraFrame, makeBoothPhoto } from './camera-capture.js';
+import { boothCrop, boothLayouts, drawCameraFrame, focusCamera, makeBoothPhoto } from './camera-capture.js';
 
 const elements = Object.fromEntries(
   [...document.querySelectorAll('[id]')].map(element => [element.id, element]),
@@ -129,6 +129,9 @@ let editEV = '0';
 const printTray = elements['camera-print'];
 let liveFrame;
 let liveSwipe;
+let focusRequest = 0;
+let focusTimer;
+const focusIndicator = elements['tap-focus'];
 let zoom = 1;
 let cameraRequest = 0;
 let photoRequest = 0;
@@ -255,6 +258,9 @@ function releaseCamera() {
   setRecordingControls(false);
   cancelAnimationFrame(liveFrame);
   livePhoto.hidden = true;
+  focusRequest++;
+  clearTimeout(focusTimer);
+  focusIndicator.hidden = true;
   stream?.getTracks().forEach(track => track.stop());
   stream = undefined;
   viewfinder.srcObject = null;
@@ -425,7 +431,7 @@ elements.retake.addEventListener('click', () => openCamera());
 function paintViewfinder() {
   if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
   const filming = isVideoMode();
-  const size = filming ? 540 : immersiveCamera.matches ? 480 : 360;
+  const size = filming ? 540 : immersiveCamera.matches ? 960 : 640;
   drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
   const { aspect, grainStrength, adjustments } = photoLayout();
   compose(livePhoto, liveSource, {
@@ -453,17 +459,56 @@ function startLivePreview(request) {
 liveFilter.addEventListener('change', () => selectors.selectFilter(liveFilter.value));
 livePhoto.addEventListener('pointerdown', event => {
   if (viewfinder.hidden) return;
-  liveSwipe = event.clientX;
+  liveSwipe = { x: event.clientX, y: event.clientY };
   livePhoto.setPointerCapture(event.pointerId);
 });
 livePhoto.addEventListener('pointerup', event => {
-  if (viewfinder.hidden) return;
-  const delta = event.clientX - liveSwipe;
+  if (viewfinder.hidden || !liveSwipe) return;
+  const delta = event.clientX - liveSwipe.x;
+  const vertical = event.clientY - liveSwipe.y;
+  liveSwipe = undefined;
+  if (Math.hypot(delta, vertical) < 12) {
+    focusAt(event.clientX, event.clientY);
+    return;
+  }
+  if (Math.abs(vertical) > Math.abs(delta)) return;
   const next = liveFilter.selectedIndex + (delta < 0 ? 1 : -1);
   if (Math.abs(delta) < 35 || next < 0 || next >= liveFilter.length || liveFilter.disabled) return;
   liveFilter.selectedIndex = next;
   selectors.selectFilter(liveFilter.value);
 });
+livePhoto.addEventListener('pointercancel', () => { liveSwipe = undefined; });
+livePhoto.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  const rect = livePhoto.getBoundingClientRect();
+  focusAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+});
+
+async function focusAt(clientX, clientY) {
+  const track = stream?.getVideoTracks()[0];
+  if (!track || viewfinder.hidden) return;
+  const request = ++focusRequest;
+  const rect = livePhoto.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const fit = immersiveCamera.matches && !isVideoMode() ? Math.max : Math.min;
+  const scale = fit(rect.width / livePhoto.width, rect.height / livePhoto.height);
+  const width = livePhoto.width * scale;
+  const height = livePhoto.height * scale;
+  const normalized = (position, container, content) => Math.max(0, Math.min(1, .5 + (position - container / 2) / content));
+  focusIndicator.style.left = x + 'px';
+  focusIndicator.style.top = y + 'px';
+  focusIndicator.hidden = false;
+  focusIndicator.dataset.state = 'pending';
+  clearTimeout(focusTimer);
+  const focused = await focusCamera(track, { x: normalized(x, rect.width, width), y: normalized(y, rect.height, height) });
+  if (request !== focusRequest) return;
+  focusIndicator.dataset.state = focused ? 'ready' : 'auto';
+  if (!focused) report('O foco é controlado automaticamente pelo aparelho.');
+  focusTimer = setTimeout(() => { focusIndicator.hidden = true; }, 1000);
+}
+
 function updateLayoutSlots() {
   const layout = boothLayouts[boothChoice()];
   const panel = elements['layout-progress'];
@@ -549,7 +594,7 @@ async function openCamera(requestedFacing = facingMode, switching = false, auto 
     const opened = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: switching ? { exact: requestedFacing } : { ideal: requestedFacing },
-        width: { ideal: 1920 }, height: { ideal: 1080 },
+        width: { ideal: 2560 }, height: { ideal: 1440 },
       },
       audio: false,
     });
@@ -812,7 +857,7 @@ function captureFrame(request) {
   if (!viewfinder.videoWidth || !viewfinder.videoHeight) throw new Error('Câmera sem imagem');
   shutterFeedback();
   const canvas = document.createElement('canvas');
-  drawCameraFrame(canvas, viewfinder, exposureBrightness(), 2400);
+  drawCameraFrame(canvas, viewfinder, exposureBrightness(), 3200);
   return canvas;
 }
 

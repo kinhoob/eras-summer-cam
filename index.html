@@ -40,7 +40,8 @@
             <div class="screen" id="camera-viewport">
               <canvas id="photo" role="img" aria-label="Prévia da fotografia"></canvas>
               <video id="viewfinder" autoplay muted playsinline hidden aria-label="Prévia da câmera"></video>
-              <canvas id="live-photo" hidden aria-label="Prévia ao vivo com filtro" role="img"></canvas>
+              <canvas id="live-photo" hidden tabindex="0" aria-label="Prévia ao vivo. Toque ou pressione Enter para tentar focar." role="img"></canvas>
+              <span id="tap-focus" class="tap-focus" aria-hidden="true" hidden></span>
               <i class="focus-mark" aria-hidden="true"></i>
               <i class="live-frame-fallback" aria-hidden="true"></i>
             </div>

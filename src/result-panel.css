@@ -628,3 +628,17 @@ html {
     pointer-events: none;
   }
 }
+
+.tap-focus {
+  position: absolute;
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  translate: -50% -50%;
+  border: 2px solid #f9d38c;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #0007;
+  pointer-events: none;
+}
+.tap-focus[data-state="ready"] { border-color: #b5e8ab; }
+.tap-focus[data-state="auto"] { border-color: #fff9ef; }
