@@ -1,15 +1,15 @@
 const profiles = {
   film: {
-    curve: [10, 41, 133, 220, 249], saturation: 1.08, vibrance: .24, warmth: 9, grain: 21, size: 1.55, vignette: .14,
-    shadows: [2, 3, 0], highlights: [12, 5, -10], glow: 5, leak: 9, sky: .08, foliage: .09,
+    curve: [9, 35, 120, 209, 244], saturation: .91, vibrance: .14, warmth: 9, grain: 22, size: 1.42, vignette: .19,
+    shadows: [-6, 10, -2], highlights: [10, 5, -9], glow: 4, leak: 5, sky: -.08, foliage: .15,
   },
   digital: {
     curve: [0, 29, 146, 232, 255], saturation: 1.06, vibrance: .12, warmth: 1, grain: 7, size: .78, vignette: .06,
     shadows: [-7, 0, 9], highlights: [3, 1, 0], glow: 3, sky: .28, reds: .12,
   },
   golden: {
-    curve: [26, 76, 151, 210, 248], saturation: .73, vibrance: .18, warmth: 12, grain: 13, size: 1.25, vignette: .045,
-    shadows: [4, -1, 7], highlights: [13, 8, -7], glow: 6, streak: 6, sky: -.12, foliage: -.14,
+    curve: [18, 56, 122, 202, 243], saturation: .92, vibrance: .13, warmth: 16, grain: 16, size: .9, vignette: .07,
+    shadows: [7, 7, -4], highlights: [15, 10, -9], glow: 7, sky: -.13, foliage: -.14,
   },
   mono: {
     curve: [2, 26, 116, 221, 254], saturation: 0, grain: 29, size: 1.7, vignette: .17,
@@ -20,16 +20,16 @@ const profiles = {
     shadows: [-5, 4, 2], highlights: [8, 5, -4], glow: 2, foliage: .22, sky: -.08,
   },
   cine: {
-    curve: [17, 38, 117, 200, 238], saturation: .76, vibrance: .16, warmth: 6, grain: 25, size: 1.5, vignette: .2,
-    shadows: [-17, 9, 19], highlights: [14, 3, -9], glow: 5, streak: 15, sky: .12,
+    curve: [15, 43, 119, 199, 241], saturation: .88, vibrance: .12, warmth: 1, grain: 21, size: 1.4, vignette: .17,
+    shadows: [-13, 7, 10], highlights: [10, 7, -4], glow: 3, sky: .26, reds: .13, foliage: -.08,
   },
   toy: {
     curve: [4, 32, 135, 222, 249], saturation: 1.23, vibrance: .2, warmth: 10, grain: 22, size: 1.62, vignette: .34,
     shadows: [12, -8, 17], highlights: [9, 2, -7], glow: 5, leak: 24, reds: .20, sky: .13,
   },
   midnight: {
-    curve: [2, 20, 94, 173, 231], saturation: .68, vibrance: .1, warmth: -12, grain: 14, size: .95, vignette: .22,
-    shadows: [-23, 13, 32], highlights: [-12, 9, 20], sky: .19,
+    curve: [8, 27, 109, 197, 245], saturation: .83, vibrance: .10, warmth: 13, grain: 19, size: 1.12, vignette: .21,
+    shadows: [-8, 4, 1], highlights: [14, 7, -12], glow: 8, sky: -.15, foliage: -.10,
   },
   redscale: {
     curve: [11, 42, 132, 214, 246], saturation: .43, grain: 26, size: 1.55, vignette: .19,
@@ -46,14 +46,14 @@ const profiles = {
 };
 
 export const cameras = [
-  ['film', 'Descartável', 'Sol quente e grão de filme', 'disposable'],
+  ['film', 'Descartável', 'Sombras oliva e pele quente', 'disposable'],
   ['digital', 'Compacta CCD', 'Flash limpo e azuis vivos', 'compact'],
   ['reflex', 'Reflex 35 mm', 'Verdes densos e luz âmbar', 'reflex'],
-  ['golden', 'Instantânea', 'Dourado suave e pretos lavados', 'instant'],
-  ['cine', 'Super 8', 'Sombras ciano e grão de cinema', 'cine'],
+  ['golden', 'Instantânea', 'Flash âmbar com realces suaves', 'instant'],
+  ['cine', 'Super 8', 'Azuis de verão e vermelhos quentes', 'cine'],
   ['toy', 'Câmera toy', 'Magenta, cor viva e vinheta', 'toy'],
   ['mono', 'Telêmetro P&B', 'Preto e branco com grão grosso', 'rangefinder'],
-  ['midnight', 'CCD Noturna', 'Ciano e sombras profundas', 'compact'],
+  ['midnight', 'CCD Noturna', 'Noite dourada e sombras profundas', 'compact'],
   ['redscale', '35 mm Redscale', 'Vermelho e cobre', 'reflex'],
   ['infrared', 'SLR Infravermelha', 'Verdes em rosa', 'reflex'],
   ['chrome', 'Touch Cromado', 'Azul prateado e cores suaves', 'compact'],
