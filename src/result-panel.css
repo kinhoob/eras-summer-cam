@@ -509,3 +509,122 @@ html {
     pointer-events: none;
   }
 }
+
+/* A live mobile camera uses the viewport as its viewfinder. */
+@media (max-width: 560px), (hover: none) and (max-height: 560px) {
+  body:has(#viewfinder:not([hidden])) { overflow: hidden; }
+  body:has(#viewfinder:not([hidden]))::before { display: none; }
+
+  #camera-body:has(#viewfinder:not([hidden])) {
+    --camera-top: calc(env(safe-area-inset-top) + 8px);
+    --camera-bottom: calc(env(safe-area-inset-bottom) + 8px);
+    --camera-left: calc(env(safe-area-inset-left) + 12px);
+    --camera-right: calc(env(safe-area-inset-right) + 12px);
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #111210;
+    box-shadow: none;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) :is(.device-head, .lcd-header, .camera-thumbwheel),
+  #camera-body:has(#viewfinder:not([hidden])) :is(.camera-grip)::before,
+  #camera-body:has(#viewfinder:not([hidden])) :is(.camera-grip)::after,
+  #camera-body:has(#viewfinder:not([hidden]))::before,
+  #camera-body:has(#viewfinder:not([hidden])) #camera-viewport .live-frame-fallback {
+    display: none;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) :is(.camera-back, .lcd, #camera-viewport) {
+    position: absolute;
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) #camera-viewport :is(#viewfinder, #live-photo) {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+  }
+  .is-video-mode #camera-body:has(#viewfinder:not([hidden])) #camera-viewport #live-photo {
+    object-fit: contain;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) .camera-grip {
+    position: absolute;
+    z-index: 3;
+    inset: var(--camera-top) var(--camera-right) auto auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) .camera-keys { display: flex; gap: 6px; }
+  #camera-body:has(#viewfinder:not([hidden])) .source-actions {
+    position: absolute;
+    z-index: 3;
+    inset: auto var(--camera-right) var(--camera-bottom) var(--camera-left);
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid #ffffff33;
+    border-radius: 19px;
+    background: #151615dd;
+    box-shadow: 0 2px 15px #0006;
+  }
+  #camera-body:has(#viewfinder:not([hidden])) .source-actions #shutter-label { color: #fffaf0; }
+  #camera-body:has(#viewfinder:not([hidden])) .first-guide {
+    position: absolute;
+    z-index: 3;
+    inset: auto var(--camera-right) calc(var(--camera-bottom) + 102px) var(--camera-left);
+  }
+  #camera-body:has(#viewfinder:not([hidden])) .video-options {
+    position: absolute;
+    z-index: 3;
+    inset: auto var(--camera-right) calc(var(--camera-bottom) + 102px) var(--camera-left);
+    margin: 0;
+  }
+  .is-video-mode #camera-body:has(#viewfinder:not([hidden])) .first-guide { display: none; }
+  body:has(#viewfinder:not([hidden])) #capture-controls {
+    position: fixed;
+    z-index: 41;
+    inset: calc(env(safe-area-inset-top) + 8px) auto auto calc(env(safe-area-inset-left) + 12px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  body:has(#viewfinder:not([hidden])) #capture-controls #cancel {
+    padding-inline: 9px;
+    color: #fffaf0;
+    background: #151615dd;
+    border-color: #ffffff55;
+    font-size: .73rem;
+  }
+  body:has(#viewfinder:not([hidden])) .is-video-mode .camera-dock {
+    position: fixed;
+    z-index: 41;
+    inset: auto calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 200px) calc(env(safe-area-inset-left) + 12px);
+    max-height: 31dvh;
+    overflow: auto;
+    margin: 0;
+  }
+  body:has(#viewfinder:not([hidden])) #status:not(:empty) {
+    position: fixed;
+    z-index: 41;
+    top: calc(env(safe-area-inset-top) + 55px);
+    left: calc(env(safe-area-inset-left) + 12px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    margin: 0 auto;
+    width: fit-content;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: #151615dd;
+    pointer-events: none;
+  }
+}

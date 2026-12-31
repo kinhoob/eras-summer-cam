@@ -401,7 +401,10 @@ async function revealPolaroid() {
   if (printedImage === image && viewfinder.hidden) revealResult();
 }
 
+const immersiveCamera = matchMedia('(max-width: 560px), (hover: none) and (max-height: 560px)');
+
 function revealScreen() {
+  if (immersiveCamera.matches) return;
   screen.scrollIntoView({ block: 'nearest' });
 }
 
@@ -421,11 +424,13 @@ elements.retake.addEventListener('click', () => openCamera());
 
 function paintViewfinder() {
   if (viewfinder.hidden || viewfinder.readyState < 2 || !viewfinder.videoWidth) return;
-  const size = isVideoMode() ? 540 : 360;
+  const filming = isVideoMode();
+  const size = filming ? 540 : immersiveCamera.matches ? 480 : 360;
   drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
   const { aspect, grainStrength, adjustments } = photoLayout();
   compose(livePhoto, liveSource, {
     aspect, grainStrength, adjustments, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
+    showFrame: filming || !immersiveCamera.matches,
   });
   livePhoto.hidden = false;
   recording?.writeFrame();

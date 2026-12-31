@@ -29,7 +29,7 @@ const proportions = { portrait: [9, 16], landscape: [16, 9] };
 
 export function compose(canvas, image, {
   filter, frame, aspect, original, maxEdge, turns = 0, mirrored = false, panX = .5, panY = .5,
-  date = '', zoom = 1, exposureEV = 0, grainStrength, adjustments,
+  date = '', zoom = 1, exposureEV = 0, grainStrength, adjustments, showFrame = true,
 }) {
   const sideways = turns % 2 !== 0;
   const imageWidth = sideways ? image.height : image.width;
@@ -43,8 +43,8 @@ export function compose(canvas, image, {
   // Base the border on the shorter edge, with a floor for wide panoramas.
   const unit = Math.max(Math.min(outerWidth, outerHeight), Math.max(outerWidth, outerHeight) * .24);
   const design = framesById[frame] ?? frames[0];
-  const border = original ? 0 : Math.max(1, Math.round(unit * design.border));
-  const footer = original ? 0 : Math.max(1, Math.round(unit * design.footer));
+  const border = original || !showFrame ? 0 : Math.max(1, Math.round(unit * design.border));
+  const footer = original || !showFrame ? 0 : Math.max(1, Math.round(unit * design.footer));
   const width = ratio ? outerWidth - 2 * border : outerWidth;
   const height = ratio ? outerHeight - border - footer : outerHeight;
   canvas.width = width + 2 * border;
@@ -78,6 +78,7 @@ export function compose(canvas, image, {
     applyTreatment(context, filter, border, border, width, height, grainStrength, (adjustments?.intensity ?? 100) / 100);
     applyPhotoAdjustments(context, border, border, width, height, adjustments);
     if (date) drawDateStamp(context, date, border, border, width, height);
+    if (!showFrame) return { travelX, travelY };
     const footerTop = height + border;
     if (design.detail === 'perforations') {
       const slotWidth = border * .39;
