@@ -448,3 +448,64 @@ body.polaroid-result-open .result-viewport {
 #capture-controls #cancel:focus-visible { outline: 2px solid var(--editor-red); }
 .collection [data-launch-date] { margin-top: 8px; color: var(--editor-red); }
 .collection p:last-child { color: var(--editor-muted); }
+
+/* Keep the camera and editor clear of the system bars in the installed app. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top) + 8px);
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .masthead { min-height: 46px; }
+  .masthead .brand img { width: 64px; }
+  body:not(.polaroid-result-open) .studio {
+    min-height: 0;
+    align-items: start;
+    padding-block: 4px 12px;
+  }
+  .camera-body { margin-top: 6px; }
+  .device .camera-body .camera-back {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'view' 'grip';
+    gap: 6px;
+  }
+  .device #camera-viewport {
+    height: clamp(180px, calc(54svh - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 420px);
+  }
+  .camera-body .camera-grip {
+    padding: 3px 6px;
+    background: var(--deck);
+  }
+  .camera-body .camera-grip::before,
+  .camera-body .camera-grip::after,
+  .camera-body .camera-thumbwheel { display: none; }
+  .camera-body .camera-keys {
+    display: flex;
+    justify-content: center;
+    gap: clamp(12px, 6vw, 24px);
+  }
+  .camera-body .camera-keys .sound-toggle { min-width: 44px; }
+  .camera-body .source-actions { margin-top: 6px; padding: 5px 8px; }
+  .camera-body .shutter { width: 60px; height: 60px; }
+  .camera-body .shutter-control span { font-size: .75rem; }
+  #capture-controls { justify-content: center; padding: 0; border: 0; background: transparent; }
+  #capture-controls #cancel { color: #f7ebe1; background: transparent; border-color: #73665f; }
+  #capture-controls #cancel:not(:disabled):hover { background: #332b28; }
+  .collection { margin-bottom: 12px; padding: 15px; }
+  body.polaroid-result-open .result-viewport { height: clamp(180px, 52svh, 450px); }
+}
+
+@media (display-mode: standalone) {
+  body::before {
+    content: '';
+    position: fixed;
+    z-index: 95;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    background: #111210;
+    pointer-events: none;
+  }
+}
