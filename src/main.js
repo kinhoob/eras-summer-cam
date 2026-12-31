@@ -435,7 +435,7 @@ function paintViewfinder() {
   drawCameraFrame(liveSource, viewfinder, exposureBrightness(), size);
   const { aspect, grainStrength, adjustments } = photoLayout();
   compose(livePhoto, liveSource, {
-    aspect, grainStrength, adjustments, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
+    aspect, grainStrength: filming ? grainStrength : 0, adjustments, filter: selectors.filter, frame: selectors.frame, maxEdge: size,
     showFrame: filming || !immersiveCamera.matches,
   });
   livePhoto.hidden = false;
